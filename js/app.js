@@ -372,36 +372,50 @@ function updateUIForUser(user) {
         heroSubtitle.replaceChildren(factHeading, document.createElement('br'), factText);
     }
 
-    // Fetch user profile stats
+    // Fetch user profile stats (with offline IndexedDB fallback)
     if (sb) {
-        sb.from('profiles').select('*').eq('id', user.id).single()
-            .then(({ data, error }) => {
-                // If profile exists
-                if (data) {
-                    // Check if name is Armenian
-                    if (!isArmenian(data.full_name)) {
-                        document.getElementById('name-prompt-modal').classList.add('show');
-                    } else {
-                        // Refresh UI with Armenian name from profile
-                        setHeroPlayerName(data.full_name);
-                        if (welcomeText) {
-                            welcomeText.textContent = `Բարի եկաք, ${truncateName(data.full_name, 15)}`;
-                        }
-                    }
+        const cacheKey = `profile:${user.id}`;
+        const applyProfileData = (data) => {
+            if (!isArmenian(data.full_name)) {
+                document.getElementById('name-prompt-modal').classList.add('show');
+            } else {
+                setHeroPlayerName(data.full_name);
+                if (welcomeText) {
+                    welcomeText.textContent = `Բարի եկաք, ${truncateName(data.full_name, 15)}`;
+                }
+            }
 
-                    const effStreak = getEffectiveStreak(data.streak_count, data.last_active_date);
-                    if (window.updateDashboardUI) {
-                        const hasPlayedToday = hasPlayedUtcToday(data.last_active_date);
-                        window.updateDashboardUI(hasPlayedToday);
+            if (window.updateDashboardUI) {
+                const hasPlayedToday = hasPlayedUtcToday(data.last_active_date);
+                window.updateDashboardUI(hasPlayedToday);
+            }
+            renderPersonalDashboard(data);
+        };
+
+        if (!navigator.onLine && window.HaygOfflineDB) {
+            window.HaygOfflineDB.getCache(cacheKey).then((cached) => {
+                if (cached?.data) applyProfileData(cached.data);
+            });
+        } else {
+            sb.from('profiles').select('*').eq('id', user.id).single()
+                .then(({ data, error }) => {
+                    if (data) {
+                        if (window.HaygOfflineDB) {
+                            window.HaygOfflineDB.setCache(cacheKey, data);
+                        }
+                        applyProfileData(data);
+                    } else if (error && (error.code === 'PGRST116' || error.details?.includes('0 rows'))) {
+                        document.getElementById('name-prompt-modal').classList.add('show');
                     }
-                    renderPersonalDashboard(data);
-                }
-                // If no profile found (e.g. first Google login without a trigger)
-                else if (error && (error.code === 'PGRST116' || error.details?.includes('0 rows'))) {
-                    document.getElementById('name-prompt-modal').classList.add('show');
-                }
-            })
-            .catch(err => console.error('Profile fetch error:', err));
+                })
+                .catch(async (err) => {
+                    console.error('Profile fetch error:', err);
+                    if (window.HaygOfflineDB) {
+                        const cached = await window.HaygOfflineDB.getCache(cacheKey);
+                        if (cached?.data) applyProfileData(cached.data);
+                    }
+                });
+        }
     }
 
     const authText = authBtn.querySelector('.auth-text');
@@ -519,7 +533,21 @@ function renderPersonalDashboard(data) {
 
     // XP and Ranks
     const currentXp = data.total_score || 0;
-    document.getElementById('dash-xp').textContent = currentXp;
+    const dashXpEl = document.getElementById('dash-xp');
+    dashXpEl.textContent = currentXp;
+    if (window.HaygOfflineDB && currentUser) {
+        window.HaygOfflineDB.getPendingScoreSummary(currentUser.id).then((summary) => {
+            const oldBadge = dashXpEl.parentElement?.querySelector('.hayg-pending-badge');
+            if (oldBadge) oldBadge.remove();
+            if (summary.total > 0 && dashXpEl.parentElement) {
+                const badge = document.createElement('span');
+                badge.className = 'hayg-pending-badge';
+                badge.textContent = `+${summary.total} սպասող`;
+                badge.title = 'Անցանց պահուած նիշեր՝ կը համաժամանակեցուին երբ կապը վերադառնայ';
+                dashXpEl.parentElement.appendChild(badge);
+            }
+        });
+    }
 
     const rankInfo = window.getRankDetails(currentXp);
 
@@ -1047,6 +1075,7 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
 
         let data = await window.HaygAPI.getLeaderboard(game, limit, currentLeaderboardScoreType);
 
+        const isOfflineCache = Boolean(data && data._isOfflineCache);
         // Sort by effective streak if in streak mode
         if (game === 'streak') {
             data.sort((a, b) => {
@@ -1076,7 +1105,10 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
         }
 
         if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">Տակաւին տուեալներ չկան:</td></tr>';
+            const msg = !navigator.onLine
+                ? 'Անցանց էք՝ մրցանիշը հասանելի կը դառնայ կապի վերադարձին:'
+                : 'Տակաւին տուեալներ չկան:';
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align: center;">${msg}</td></tr>`;
             return;
         }
 
@@ -1098,8 +1130,10 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             let valueCell = '';
             if (game === 'streak') {
                 const streakIntensity = Math.min(streak * 10, 100);
-                let streakStyle = `style="color: hsl(0, ${streakIntensity}%, 60%); font-weight: 700; text-align: center;"`;
-                if (streak >= 7) streakStyle = `style="color: hsl(0, 100%, 50%); font-weight: 800; text-shadow: 0 0 8px rgba(239, 68, 68, 0.4); text-align: center;"`;
+                const saturation = 55 + streakIntensity * 0.4;
+                const lightness = 65 - streakIntensity * 0.12;
+                let streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 700; text-align: center;"`;
+                if (streak >= 7) streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 800; text-shadow: 0 0 8px rgba(249, 115, 22, 0.4); text-align: center;"`;
                 valueCell = `<td class="streak-cell" ${streakStyle}>${streak}</td>`;
             } else {
                 const isTypingSpeed = game === 'typing' && currentLeaderboardScoreType === 'typing_speed';

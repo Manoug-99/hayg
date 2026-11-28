@@ -39,6 +39,13 @@ body {
     color: var(--text-primary);
 }
 
+#ztype-game-body .keyboard-settings-button {
+    border-color: var(--space-border);
+    background: var(--space-surface);
+    color: var(--text-primary);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+}
+
 /* ===== Layout ===== */
 .ztype-container {
     position: relative;

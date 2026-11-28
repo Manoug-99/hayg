@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Արագատիպ</title>
     <meta name="description" lang="hy" content="Արագատիպ՝ Հայկի արեւմտահայերէն արագ գրելու խաղը։ Փորձէ՛ արագութիւնդ եւ ճշգրտութիւնդ hayg.net-ի հայերէն խաղերուն մէջ։">
     <meta name="description" lang="en" content="Test your typing speed in Արագատիպ, Hayg’s Western Armenian typing game. Improve accuracy and speed with Armenian games at hayg.net.">
@@ -24,7 +24,8 @@
     <meta name="theme-color" content="#e11d48">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="pics/brand/logo.png">
+    <meta name="apple-mobile-web-app-title" content="Հայկ">
+    <link rel="apple-touch-icon" href="pics/brand/icon-180.png">
     <link rel="icon" type="image/svg+xml" href="pics/brand/logo.svg">
 </head>
 
@@ -120,10 +121,14 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/offline-db.js"></script>
+    <script src="js/sync.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/pwa.js"></script>
     <script src="js/index.js"></script>
     <script src="js/custom-dropdown.js"></script>
     <script src="js/words.js"></script>
+    <script src="js/content-cycle.js"></script>
     <script src="js/typing-game.js"></script>
     <script src="js/messaging.js"></script>
 </body>

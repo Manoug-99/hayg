@@ -169,7 +169,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (puzzles.length === 0) return;
 
         // Random puzzle
-        currentPuzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
+        currentPuzzle = window.HaygContentCycle.next(
+            "spelling-bee-puzzles",
+            puzzles,
+            puzzle => `${puzzle.mainWord}|${[...puzzle.subWords].sort().join("|")}`
+        );
 
         // Include main word in total words to find
         currentPuzzle.allWords = [...currentPuzzle.subWords, currentPuzzle.mainWord];
