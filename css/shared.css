@@ -920,8 +920,8 @@ body.dark-mode .guest-content {
     align-items: center;
     justify-content: center;
     margin: 1.2rem auto 1.4rem auto;
-    width: 120px;
-    height: 120px;
+    width: 132px;
+    height: 132px;
 }
 
 .guest-icon-glow {
@@ -937,13 +937,12 @@ body.dark-mode .guest-content {
 
 .guest-icon {
     display: block;
-    width: 120px;
-    height: 120px;
+    width: 132px;
+    height: 132px;
     object-fit: contain;
     user-select: none;
     -webkit-user-select: none;
     filter: drop-shadow(0 0 25px rgba(139, 92, 246, 0.85));
-    animation: guestIconPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.5) forwards;
 }
 
 .guest-title {
@@ -1029,20 +1028,6 @@ body.dark-mode .guest-content {
 
 .guest-continue-btn:active {
     transform: translateY(1px);
-}
-
-@keyframes guestIconPop {
-    0% {
-        transform: scale(0) rotate(-20deg);
-        opacity: 0;
-    }
-    70% {
-        transform: scale(1.2) rotate(8deg);
-    }
-    100% {
-        transform: scale(1) rotate(0);
-        opacity: 1;
-    }
 }
 
 @keyframes guestGlowPulse {

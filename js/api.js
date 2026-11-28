@@ -514,10 +514,10 @@ window.getRankDetails = function (xp) {
         { name: 'Զմրուխտ Գ', xp: 40000, color: '#50c878', badge: 'pics/ranks/rank-emerald.svg' },
         { name: 'Զմրուխտ Բ', xp: 45000, color: '#50c878', badge: 'pics/ranks/rank-emerald-b.svg' },
         { name: 'Զմրուխտ Ա', xp: 50000, color: '#50c878', badge: 'pics/ranks/rank-emerald-a.svg' },
-        { name: 'Իշխան Գ', xp: 60000, color: '#ff00ff', badge: 'pics/ranks/rank-pro.svg' },
-        { name: 'Իշխան Բ', xp: 70000, color: '#ff00ff', badge: 'pics/ranks/rank-pro-b.svg' },
-        { name: 'Իշխան Ա', xp: 80000, color: '#ff00ff', badge: 'pics/ranks/rank-pro-a.svg' },
-        { name: 'Վարպետ', xp: 100000, color: '#922844', badge: 'pics/ranks/rank-master.svg' },
+        { name: 'Սուտակ Գ', xp: 60000, color: '#922844', badge: 'pics/ranks/rank-pro.svg' },
+        { name: 'Սուտակ Բ', xp: 70000, color: '#922844', badge: 'pics/ranks/rank-pro-b.svg' },
+        { name: 'Սուտակ Ա', xp: 80000, color: '#922844', badge: 'pics/ranks/rank-pro-a.svg' },
+        { name: 'Վարպետ', xp: 100000, color: '#A855F7', badge: 'pics/ranks/rank-master.svg' },
     ];
 
     let currentRank = ranks[0];
@@ -926,7 +926,16 @@ const streakMilestoneQuotes = {
     60: 'Վաթսուն օր շարունակ՝ դուն ինքզինքդ կը գերազանցես։ Շարունակէ՛ նոյն ոգիով։',
     100: 'Հարիւր օրուան այս յարատեւութիւնը մեծ նուաճում մըն է հպարտ եղիր։'
 };
-let lastStreakQuote = '';
+let unusedStreakQuotes = [...streakMotivationalQuotes];
+
+function getNextStreakQuote() {
+    if (unusedStreakQuotes.length === 0) {
+        unusedStreakQuotes = [...streakMotivationalQuotes];
+    }
+
+    const quoteIndex = Math.floor(Math.random() * unusedStreakQuotes.length);
+    return unusedStreakQuotes.splice(quoteIndex, 1)[0];
+}
 
 function typeStreakQuote(message, status, quote) {
     if (!message || !status) return;
@@ -1017,15 +1026,7 @@ window.showStreakAnimation = function (streakCount = 1) {
         overlay.querySelector('.streak-count-number').textContent = streakCount;
     }
 
-    let quote = streakMilestoneQuotes[streakCount];
-    if (!quote) {
-        let quoteIndex = Math.floor(Math.random() * streakMotivationalQuotes.length);
-        if (streakMotivationalQuotes[quoteIndex] === lastStreakQuote) {
-            quoteIndex = (quoteIndex + 1) % streakMotivationalQuotes.length;
-        }
-        quote = streakMotivationalQuotes[quoteIndex];
-    }
-    lastStreakQuote = quote;
+    const quote = streakMilestoneQuotes[streakCount] || getNextStreakQuote();
     typeStreakQuote(
         overlay.querySelector('.streak-msg'),
         overlay.querySelector('.streak-msg-status'),
@@ -1129,7 +1130,7 @@ window.showGuestOverlay = function () {
                 <div class="guest-label">ՀԻՒՐԻ ԿԱՐԳԱՎԻՃԱԿ</div>
                 <div class="guest-icon-container">
                     <div class="guest-icon-glow"></div>
-                    <img class="guest-icon" src="pics/profiles/profile-0.svg" alt="" width="120" height="120">
+                    <img class="guest-icon" src="pics/profiles/profile-0-static.svg" alt="" width="132" height="132">
                 </div>
                 <div class="guest-title">Կը խաղաք որպէս հիւր</div>
                 <div class="guest-msg">Ձեր նիշերը պիտի չպահուին: Գրանցուեցէ՛ք ձեր նիշերը պահպանելու համար:</div>

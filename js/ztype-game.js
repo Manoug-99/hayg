@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function renderSelectedBest() {
         const difficulty = difficultySelect?.value || "hard";
-        startBestScore.textContent = `${getDifficultyLabel(difficulty)} · Լաւագոյն նիշ՝ ${bestScores[difficulty] || 0}`;
+        startBestScore.textContent = `Լաւագոյն նիշ՝ ${bestScores[difficulty] || 0}`;
     }
 
     async function loadPersonalBest() {
@@ -485,7 +485,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             type = "tank";
         }
 
-        const word = pool[Math.floor(Math.random() * pool.length)];
+        const poolName = pool === ztypeWords.hard ? "hard" : pool === ztypeWords.medium ? "medium" : "easy";
+        const word = window.HaygContentCycle.next(`ztype-${poolName}`, pool);
         enemies.push(new Enemy(word, type));
     }
 

@@ -2526,6 +2526,12 @@ body:not(.dark-mode) .btn-google:hover {
         font-size: 2.8rem;
     }
 
+    .hero-subtitle {
+        width: 100%;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
     .hero-buttons {
         justify-content: center;
     }

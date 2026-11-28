@@ -1098,8 +1098,10 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             let valueCell = '';
             if (game === 'streak') {
                 const streakIntensity = Math.min(streak * 10, 100);
-                let streakStyle = `style="color: hsl(0, ${streakIntensity}%, 60%); font-weight: 700; text-align: center;"`;
-                if (streak >= 7) streakStyle = `style="color: hsl(0, 100%, 50%); font-weight: 800; text-shadow: 0 0 8px rgba(239, 68, 68, 0.4); text-align: center;"`;
+                const saturation = 55 + streakIntensity * 0.4;
+                const lightness = 65 - streakIntensity * 0.12;
+                let streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 700; text-align: center;"`;
+                if (streak >= 7) streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 800; text-shadow: 0 0 8px rgba(249, 115, 22, 0.4); text-align: center;"`;
                 valueCell = `<td class="streak-cell" ${streakStyle}>${streak}</td>`;
             } else {
                 const isTypingSpeed = game === 'typing' && currentLeaderboardScoreType === 'typing_speed';

@@ -8,17 +8,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     let wordLength = 5;
 
     function getNewWord(len) {
-        if (typeof wordleWords !== 'undefined' && wordleWords[len]) {
-            const arr = wordleWords[len];
-            return arr[Math.floor(Math.random() * arr.length)].trim();
+        if (typeof wordleWords !== 'undefined' && wordleWords[len]?.length) {
+            const arr = wordleWords[len].map(word => word.trim());
+            return window.HaygContentCycle.next(`wordle-${len}`, arr, word => word);
         }
         if (typeof targetWords !== 'undefined' && targetWords.length > 0) {
-            return targetWords[Math.floor(Math.random() * targetWords.length)].trim();
+            const arr = targetWords.map(word => word.trim());
+            return window.HaygContentCycle.next(`wordle-${len}`, arr, word => word);
         }
         return "ԱՐՄԱՏ";
     }
 
-    let targetWord = getNewWord(wordLength);
+    let targetWord = "";
 
     const maxGuesses = 6;
 
@@ -491,6 +492,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             e.currentTarget.blur();
         });
     } else {
+        targetWord = getNewWord(wordLength);
         isGameStarted = true;
         window.setGameKeyboardActive?.(true);
         updateHintUI();
