@@ -98,7 +98,7 @@ window.HaygAPI = {
 
     async updateScore(gameName, score, roundId = null) {
         if (gameName === 'spelling') {
-            if (!sb_api || !roundId || !navigator.onLine) return false;
+            if (!sb_api || !roundId) return false;
             const user = await this.getCurrentUser();
             if (!user) return false;
 
@@ -158,54 +158,14 @@ window.HaygAPI = {
             }
         }
 
-        const user = sb_api ? await this.getCurrentUser() : null;
-
-        // Offline path for logged-in users: queue in IndexedDB, never pretend server-confirmed
-        if (!navigator.onLine) {
-            if (user && window.HaygOfflineDB && score > 0) {
-                const today = new Date().toISOString().split('T')[0];
-                await window.HaygOfflineDB.enqueue({
-                    type: 'score',
-                    userId: user.id,
-                    gameName,
-                    payload: { score, roundId, playDate: today }
-                });
-                if (window.showToast) {
-                    window.showToast(`+${score} Նիշ (Պահուած է տեղական՝ կը համաժամանակեցուի երբ կապը վերադառնայ)`, 'warning', 4500, false);
-                }
-                return 'queued';
-            }
-            if (window.showToast && score > 0) {
-                window.showToast(`+${score} Նիշ Վաստակած էք!`, 'success', null, false);
-            }
-            return null;
-        }
-
         // Show XP alert for the game for ALL players (including guests)
         if (window.showToast && score > 0) {
             window.showToast(`+${score} Նիշ Վաստակած էք!`, 'success', null, false);
         }
 
-        if (!sb_api || !user) return null; // Must be logged in to save score to database
-
-        const ok = await this._submitScoreOnline(gameName, score, roundId);
-        if (ok === false && window.HaygOfflineDB && score > 0) {
-            const today = new Date().toISOString().split('T')[0];
-            await window.HaygOfflineDB.enqueue({
-                type: 'score',
-                userId: user.id,
-                gameName,
-                payload: { score, roundId, playDate: today }
-            });
-            return 'queued';
-        }
-        return ok;
-    },
-
-    async _submitScoreOnline(gameName, score, roundId = null, options = {}) {
-        if (!sb_api) return false;
+        if (!sb_api) return null;
         const user = await this.getCurrentUser();
-        if (!user) return false;
+        if (!user) return null; // Must be logged in to save score to database
 
         try {
             // Get current profile
@@ -215,21 +175,16 @@ window.HaygAPI = {
                 .eq('id', user.id)
                 .single();
 
-            if (fetchError && fetchError.code !== 'PGRST116') {
-                console.error('Error fetching profile for score update:', fetchError);
-                return false;
-            }
-
             let existingProfile = profile || {};
 
             // Streak Logic
-            const today = options.playDate || new Date().toISOString().split('T')[0];
+            const today = new Date().toISOString().split('T')[0];
             let newStreak = existingProfile.streak_count || 0;
 
             if (existingProfile.last_active_date) {
                 const lastActive = new Date(existingProfile.last_active_date);
                 const currentDate = new Date(today);
-                const diffTime = currentDate - lastActive;
+                const diffTime = Math.abs(currentDate - lastActive);
                 const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
                 if (diffDays === 1) {
@@ -241,11 +196,6 @@ window.HaygAPI = {
                 newStreak = 1;
             }
 
-            // Preserve newer server last_active_date if syncing an older offline play
-            const effectiveLastActive = (existingProfile.last_active_date && existingProfile.last_active_date > today)
-                ? existingProfile.last_active_date
-                : today;
-
             // Score Logic
             const scoreColumn = `${gameName}_score`;
             const currentTotalGameScore = existingProfile[scoreColumn] || 0;
@@ -255,7 +205,7 @@ window.HaygAPI = {
                 ...existingProfile,
                 id: user.id, // Ensure ID is present for upsert
                 full_name: existingProfile.full_name || user.user_metadata?.full_name || 'Անանուն',
-                last_active_date: effectiveLastActive,
+                last_active_date: today,
                 streak_count: newStreak,
                 total_score: newTotalScore,
                 [scoreColumn]: currentTotalGameScore + score
@@ -270,43 +220,37 @@ window.HaygAPI = {
                 console.error('Error updating profile:', updateError);
                 return false;
             } else {
-                if (window.HaygOfflineDB) {
-                    window.HaygOfflineDB.setCache(`profile:${user.id}`, updates);
+                if (window.updateDashboardUI) {
+                    window.updateDashboardUI(true);
                 }
 
-                if (!options.silent) {
-                    if (window.updateDashboardUI) {
-                        window.updateDashboardUI(true);
-                    }
-
-                    // Show fire animation overlay if this is the first play of the day
-                    if (existingProfile.last_active_date !== today && newStreak > 0) {
-                        setTimeout(() => {
-                            if (window.showStreakAnimation) {
-                                window.showStreakAnimation(newStreak);
-                            } else if (window.showToast) {
-                                window.showToast(`${newStreak} Օրուայ Շարք!`, 'streak');
-                            }
-                        }, 800);
-                    }
-
-                    // Check for Rank Promotion
-                    if (window.getRankDetails) {
-                        const oldRankDetails = window.getRankDetails(existingProfile.total_score || 0);
-                        const newRankDetails = window.getRankDetails(newTotalScore);
-
-                        // Trigger if the name changed (promotion)
-                        if (newRankDetails.current.name !== oldRankDetails.current.name) {
-                            const rankDelay = (existingProfile.last_active_date !== today && newStreak > 0) ? 2800 : 1200;
-                            setTimeout(() => {
-                                if (window.showRankUpAnimation) {
-                                    window.showRankUpAnimation(
-                                        newRankDetails.current.name,
-                                        newRankDetails.current.badge
-                                    );
-                                }
-                            }, rankDelay);
+                // Show fire animation overlay if this is the first play of the day
+                if (existingProfile.last_active_date !== today && newStreak > 0) {
+                    setTimeout(() => {
+                        if (window.showStreakAnimation) {
+                            window.showStreakAnimation(newStreak);
+                        } else if (window.showToast) {
+                            window.showToast(`${newStreak} Օրուայ Շարք!`, 'streak');
                         }
+                    }, 800);
+                }
+
+                // Check for Rank Promotion
+                if (window.getRankDetails) {
+                    const oldRankDetails = window.getRankDetails(existingProfile.total_score || 0);
+                    const newRankDetails = window.getRankDetails(newTotalScore);
+
+                    // Trigger if the name changed (promotion)
+                    if (newRankDetails.current.name !== oldRankDetails.current.name) {
+                        const rankDelay = (existingProfile.last_active_date !== today && newStreak > 0) ? 2800 : 1200;
+                        setTimeout(() => {
+                            if (window.showRankUpAnimation) {
+                                window.showRankUpAnimation(
+                                    newRankDetails.current.name,
+                                    newRankDetails.current.badge
+                                );
+                            }
+                        }, rankDelay);
                     }
                 }
                 return true;
@@ -366,39 +310,17 @@ window.HaygAPI = {
         if (metric !== 'score' && metric !== 'speed') {
             throw new Error(`Unsupported personal-best metric: ${metric}.`);
         }
-        const cacheKey = `best:${user.id}:${gameName}:${metric}`;
-        if (!navigator.onLine && window.HaygOfflineDB) {
-            const cached = await window.HaygOfflineDB.getCache(cacheKey);
-            return cached?.data ?? 0;
-        }
-
         const column = `${gameName}_best_${metric}`;
-        try {
-            const { data, error } = await sb_api
-                .from('profiles')
-                .select(column)
-                .eq('id', user.id)
-                .single();
-            if (error) {
-                console.error('Error fetching personal best:', error);
-                if (window.HaygOfflineDB) {
-                    const cached = await window.HaygOfflineDB.getCache(cacheKey);
-                    if (cached) return cached.data ?? 0;
-                }
-                throw error;
-            }
-            const val = data?.[column] || 0;
-            if (window.HaygOfflineDB) {
-                window.HaygOfflineDB.setCache(cacheKey, val);
-            }
-            return val;
-        } catch (err) {
-            if (window.HaygOfflineDB) {
-                const cached = await window.HaygOfflineDB.getCache(cacheKey);
-                if (cached) return cached.data ?? 0;
-            }
-            throw err;
+        const { data, error } = await sb_api
+            .from('profiles')
+            .select(column)
+            .eq('id', user.id)
+            .single();
+        if (error) {
+            console.error('Error fetching personal best:', error);
+            throw error;
         }
+        return data?.[column] || 0;
     },
 
     async updatePersonalBest(gameName, score, metric = 'score') {
@@ -409,45 +331,6 @@ window.HaygAPI = {
         if (metric !== 'score' && metric !== 'speed') {
             throw new Error(`Unsupported personal-best metric: ${metric}.`);
         }
-
-        const cacheKey = `best:${user.id}:${gameName}:${metric}`;
-        if (!navigator.onLine && window.HaygOfflineDB) {
-            const cached = await window.HaygOfflineDB.getCache(cacheKey);
-            const bestSoFar = Math.max(Number(cached?.data) || 0, score);
-            await window.HaygOfflineDB.setCache(cacheKey, bestSoFar);
-            await window.HaygOfflineDB.enqueue({
-                type: 'personal_best',
-                userId: user.id,
-                gameName,
-                payload: { score: bestSoFar, metric }
-            });
-            return bestSoFar;
-        }
-
-        try {
-            return await this._submitPersonalBestOnline(gameName, score, metric);
-        } catch (err) {
-            if (window.HaygOfflineDB) {
-                const cached = await window.HaygOfflineDB.getCache(cacheKey);
-                const bestSoFar = Math.max(Number(cached?.data) || 0, score);
-                await window.HaygOfflineDB.setCache(cacheKey, bestSoFar);
-                await window.HaygOfflineDB.enqueue({
-                    type: 'personal_best',
-                    userId: user.id,
-                    gameName,
-                    payload: { score: bestSoFar, metric }
-                });
-                return bestSoFar;
-            }
-            throw err;
-        }
-    },
-
-    async _submitPersonalBestOnline(gameName, score, metric = 'score') {
-        if (!sb_api || !/^[a-z0-9_]+$/.test(gameName) || !Number.isInteger(score) || score < 0) return null;
-        const user = await this.getCurrentUser();
-        if (!user) return null;
-
         const column = `${gameName}_best_${metric}`;
         const { error: profileError } = await sb_api
             .from('profiles')
@@ -474,16 +357,6 @@ window.HaygAPI = {
 
     async getLeaderboard(gameName = 'total', limit = 10, scoreType = 'overall') {
         if (!sb_api) return [];
-        const cacheKey = `leaderboard:${gameName}:${limit}:${scoreType}`;
-        if (!navigator.onLine && window.HaygOfflineDB) {
-            const cached = await window.HaygOfflineDB.getCache(cacheKey);
-            if (cached?.data) {
-                const list = [...cached.data];
-                list._isOfflineCache = true;
-                return list;
-            }
-            return [];
-        }
         try {
             let scoreColumn;
             if (gameName === 'total') scoreColumn = 'total_score';
@@ -528,19 +401,11 @@ window.HaygAPI = {
 
             if (error) {
                 console.error('Error fetching leaderboard:', error);
-                if (window.HaygOfflineDB) {
-                    const cached = await window.HaygOfflineDB.getCache(cacheKey);
-                    if (cached?.data) {
-                        const list = [...cached.data];
-                        list._isOfflineCache = true;
-                        return list;
-                    }
-                }
                 return [];
             }
 
             // Map the data to a standard format
-            const mapped = data.map(item => ({
+            return data.map(item => ({
                 id: item.id,
                 full_name: item.full_name,
                 total_score: item.total_score,
@@ -548,20 +413,8 @@ window.HaygAPI = {
                 last_active_date: item.last_active_date,
                 game_score: gameName !== 'total' ? item[scoreColumn] : item.total_score
             }));
-            if (window.HaygOfflineDB) {
-                window.HaygOfflineDB.setCache(cacheKey, mapped);
-            }
-            return mapped;
         } catch (err) {
             console.error('Leaderboard API Error:', err);
-            if (window.HaygOfflineDB) {
-                const cached = await window.HaygOfflineDB.getCache(cacheKey);
-                if (cached?.data) {
-                    const list = [...cached.data];
-                    list._isOfflineCache = true;
-                    return list;
-                }
-            }
             return [];
         }
     },
@@ -661,10 +514,10 @@ window.getRankDetails = function (xp) {
         { name: 'Զմրուխտ Գ', xp: 40000, color: '#50c878', badge: 'pics/ranks/rank-emerald.svg' },
         { name: 'Զմրուխտ Բ', xp: 45000, color: '#50c878', badge: 'pics/ranks/rank-emerald-b.svg' },
         { name: 'Զմրուխտ Ա', xp: 50000, color: '#50c878', badge: 'pics/ranks/rank-emerald-a.svg' },
-        { name: 'Սուտակ Գ', xp: 60000, color: '#922844', badge: 'pics/ranks/rank-pro.svg' },
-        { name: 'Սուտակ Բ', xp: 70000, color: '#922844', badge: 'pics/ranks/rank-pro-b.svg' },
-        { name: 'Սուտակ Ա', xp: 80000, color: '#922844', badge: 'pics/ranks/rank-pro-a.svg' },
-        { name: 'Վարպետ', xp: 100000, color: '#A855F7', badge: 'pics/ranks/rank-master.svg' },
+        { name: 'Իշխան Գ', xp: 60000, color: '#ff00ff', badge: 'pics/ranks/rank-pro.svg' },
+        { name: 'Իշխան Բ', xp: 70000, color: '#ff00ff', badge: 'pics/ranks/rank-pro-b.svg' },
+        { name: 'Իշխան Ա', xp: 80000, color: '#ff00ff', badge: 'pics/ranks/rank-pro-a.svg' },
+        { name: 'Վարպետ', xp: 100000, color: '#922844', badge: 'pics/ranks/rank-master.svg' },
     ];
 
     let currentRank = ranks[0];
@@ -1073,16 +926,7 @@ const streakMilestoneQuotes = {
     60: 'Վաթսուն օր շարունակ՝ դուն ինքզինքդ կը գերազանցես։ Շարունակէ՛ նոյն ոգիով։',
     100: 'Հարիւր օրուան այս յարատեւութիւնը մեծ նուաճում մըն է հպարտ եղիր։'
 };
-let unusedStreakQuotes = [...streakMotivationalQuotes];
-
-function getNextStreakQuote() {
-    if (unusedStreakQuotes.length === 0) {
-        unusedStreakQuotes = [...streakMotivationalQuotes];
-    }
-
-    const quoteIndex = Math.floor(Math.random() * unusedStreakQuotes.length);
-    return unusedStreakQuotes.splice(quoteIndex, 1)[0];
-}
+let lastStreakQuote = '';
 
 function typeStreakQuote(message, status, quote) {
     if (!message || !status) return;
@@ -1173,7 +1017,15 @@ window.showStreakAnimation = function (streakCount = 1) {
         overlay.querySelector('.streak-count-number').textContent = streakCount;
     }
 
-    const quote = streakMilestoneQuotes[streakCount] || getNextStreakQuote();
+    let quote = streakMilestoneQuotes[streakCount];
+    if (!quote) {
+        let quoteIndex = Math.floor(Math.random() * streakMotivationalQuotes.length);
+        if (streakMotivationalQuotes[quoteIndex] === lastStreakQuote) {
+            quoteIndex = (quoteIndex + 1) % streakMotivationalQuotes.length;
+        }
+        quote = streakMotivationalQuotes[quoteIndex];
+    }
+    lastStreakQuote = quote;
     typeStreakQuote(
         overlay.querySelector('.streak-msg'),
         overlay.querySelector('.streak-msg-status'),
@@ -1277,7 +1129,7 @@ window.showGuestOverlay = function () {
                 <div class="guest-label">ՀԻՒՐԻ ԿԱՐԳԱՎԻՃԱԿ</div>
                 <div class="guest-icon-container">
                     <div class="guest-icon-glow"></div>
-                    <img class="guest-icon" src="pics/profiles/profile-0-static.svg" alt="" width="132" height="132">
+                    <img class="guest-icon" src="pics/profiles/profile-0.svg" alt="" width="120" height="120">
                 </div>
                 <div class="guest-title">Կը խաղաք որպէս հիւր</div>
                 <div class="guest-msg">Ձեր նիշերը պիտի չպահուին: Գրանցուեցէ՛ք ձեր նիշերը պահպանելու համար:</div>
@@ -1309,4 +1161,11 @@ window.showGuestOverlay = function () {
     overlay.classList.add('show');
 };
 
-// Service Worker registration & update lifecycle is managed by js/pwa.js
+// --- SERVICE WORKER REGISTRATION ---
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Service Worker registered', reg))
+            .catch(err => console.error('Service Worker registration failed', err));
+    });
+}

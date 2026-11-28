@@ -306,9 +306,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             "Հայաստանը հնագոյն երկիր է, որը յայտնի է իր հարուստ մշակոյթով եւ գեղեցիկ բնութեամբ։"
         ];
 
-        for (let i = 0; i < 5; i++) {
-            appendParagraphWords(window.HaygContentCycle.next("typing-paragraphs", paragraphPool));
-        }
+        // Shuffle and append the first 5 paragraphs
+        const shuffled = [...paragraphPool].sort(() => Math.random() - 0.5);
+        shuffled.forEach(para => {
+            appendParagraphWords(para);
+        });
     }
 
     function renderWords() {
@@ -626,7 +628,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     const paragraphPool = (typeof typingParagraphs !== 'undefined' && typingParagraphs.length > 0) ? typingParagraphs : [
                         "Հայաստանը հնագոյն երկիր է, որը յայտնի է իր հարուստ մշակոյթով եւ գեղեցիկ բնութեամբ։"
                     ];
-                    const randomPara = window.HaygContentCycle.next("typing-paragraphs", paragraphPool);
+                    const randomPara = paragraphPool[Math.floor(Math.random() * paragraphPool.length)];
                     appendParagraphWords(randomPara);
                 }
 

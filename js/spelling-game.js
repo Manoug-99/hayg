@@ -128,6 +128,7 @@
         let wrongCount = 0;
         let mistakes = [];
         let lives = startingLives;
+        let deck = [];
         let currentQuestion = null;
         let saveAttempted = false;
         let scoredRound = false;
@@ -217,6 +218,25 @@
             fitMistakeWords();
             mistakesSection.hidden = mistakes.length === 0;
             noMistakesMessage.hidden = mistakes.length > 0;
+        }
+
+        function createDeck() {
+            const buckets = Object.fromEntries(categoriesInOrder.map(category => [
+                category,
+                shuffled(questions.filter(question => question.category === category))
+            ]));
+            const positions = Object.fromEntries(categoriesInOrder.map(category => [category, 0]));
+            const result = [];
+            while (result.length < questions.length) {
+                for (const category of shuffled(categoriesInOrder)) {
+                    const position = positions[category];
+                    if (position < buckets[category].length) {
+                        result.push(buckets[category][position]);
+                        positions[category]++;
+                    }
+                }
+            }
+            return result;
         }
 
         function renderTimer(remaining) {
@@ -418,11 +438,8 @@
 
         function showQuestion() {
             if (!running) return;
-            currentQuestion = window.HaygContentCycle.next(
-                "spelling-questions",
-                questions,
-                question => question.id
-            );
+            if (deck.length === 0) deck = createDeck();
+            currentQuestion = deck.shift();
             const pair = categories[currentQuestion.category];
             const answer = currentQuestion.word[currentQuestion.index];
             const alternatives = pair.filter(letter => letter !== answer);
@@ -668,6 +685,7 @@
             noMistakesMessage.hidden = true;
             lives = startingLives;
             saveAttempted = false;
+            deck = createDeck();
             renderStats();
             lastCountdownSecond = null;
             renderTimer(initialTime * 1000);

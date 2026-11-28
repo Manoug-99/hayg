@@ -8379,11 +8379,11 @@ window.SPELLING_QUESTION_SECTIONS = {
             "index": 5
         },
         {
-            "word": "բացայայտ",
+            "word": "բազայայտ",
             "index": 4
         },
         {
-            "word": "բացայայտ",
+            "word": "բազայայտ",
             "index": 6
         }
     ]
