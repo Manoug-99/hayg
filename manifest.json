@@ -1,24 +1,62 @@
 {
+  "id": "./",
   "name": "Հայկ",
   "short_name": "Հայկ",
   "description": "Խաղալով սորվի՛ր արեւմտահայերէն",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#0f172a",
   "theme_color": "#8b5cf6",
+  "orientation": "portrait-primary",
+  "lang": "hy",
+  "dir": "ltr",
+  "categories": ["education", "games"],
   "icons": [
+    {
+      "src": "pics/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pics/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pics/brand/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "pics/brand/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "pics/brand/logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
     }
   ],
-  "orientation": "portrait"
+  "shortcuts": [
+    {
+      "name": "Բառիկ",
+      "short_name": "Բառիկ",
+      "url": "./wordle.html",
+      "icons": [{ "src": "pics/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Կախաղան",
+      "short_name": "Կախաղան",
+      "url": "./hangman.html",
+      "icons": [{ "src": "pics/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ճիշդ Գրէ՛",
+      "short_name": "Ճիշդ Գրէ՛",
+      "url": "./spelling-game.html",
+      "icons": [{ "src": "pics/brand/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }

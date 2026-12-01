@@ -123,7 +123,9 @@ window.HaygAPI = {
                 const previousTotalScore = Number(award.previous_total_score) || 0;
                 const newTotalScore = Number(award.total_score) || 0;
                 const newStreak = Number(award.streak_count) || 0;
-                if (window.showToast && score > 0) {
+                if (window.showXpAnimation && score > 0) {
+                    window.showXpAnimation(score);
+                } else if (window.showToast && score > 0) {
                     window.showToast(`+${score} Նիշ`, 'success', null, false);
                 }
                 if (window.updateDashboardUI) {
@@ -163,8 +165,10 @@ window.HaygAPI = {
             }
         }
 
-        // Show XP alert for the game for ALL players (including guests)
-        if (window.showToast && score > 0) {
+        // Show XP animation for the game for ALL players (including guests)
+        if (window.showXpAnimation && score > 0) {
+            window.showXpAnimation(score);
+        } else if (window.showToast && score > 0) {
             window.showToast(`+${score} Նիշ`, 'success', null, false);
         }
 
@@ -1251,6 +1255,116 @@ window.startStreakSparks = function () {
     update();
 };
 
+// --- XP EARNED BURST ANIMATION ---
+function playXpSound() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+
+        const now = ctx.currentTime;
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.24, now);
+        masterGain.connect(ctx.destination);
+
+        const notes = [
+            { freq: 587.33, time: 0.00, dur: 0.14 },
+            { freq: 880.00, time: 0.07, dur: 0.22 },
+            { freq: 1174.66, time: 0.14, dur: 0.30 }
+        ];
+
+        notes.forEach(note => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            const start = now + note.time;
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(note.freq, start);
+            g.gain.setValueAtTime(0.001, start);
+            g.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, start + note.dur);
+
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(start);
+            osc.stop(start + note.dur);
+        });
+    } catch (err) {
+        console.warn('XP audio playback error:', err);
+    }
+}
+
+let xpAnimationTimer = null;
+let xpAnimationCleanupTimer = null;
+
+window.showXpAnimation = function (xpAmount) {
+    const amount = Math.max(0, Math.round(Number(xpAmount) || 0));
+    if (amount <= 0) return;
+
+    playXpSound();
+
+    if (xpAnimationTimer) {
+        window.clearTimeout(xpAnimationTimer);
+        xpAnimationTimer = null;
+    }
+    if (xpAnimationCleanupTimer) {
+        window.clearTimeout(xpAnimationCleanupTimer);
+        xpAnimationCleanupTimer = null;
+    }
+
+    const existing = document.getElementById('xp-burst-container');
+    if (existing) existing.remove();
+
+    const container = document.createElement('div');
+    container.id = 'xp-burst-container';
+    container.className = 'xp-burst-container';
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
+
+    const sparklesMarkup = Array.from({ length: 8 }, (_, idx) => {
+        const angle = (idx * 45) + (idx % 2 === 0 ? 10 : -10);
+        const distance = 64 + (idx % 2) * 18;
+        const delay = (idx % 4) * 40;
+        return `<span class="xp-sparkle" style="--xp-angle: ${angle}deg; --xp-dist: ${distance}px; --xp-delay: ${delay}ms;" aria-hidden="true"></span>`;
+    }).join('');
+
+    container.innerHTML = `
+        <div class="xp-burst-ring" aria-hidden="true"></div>
+        <div class="xp-sparkles" aria-hidden="true">${sparklesMarkup}</div>
+        <div class="xp-burst-card">
+            <span class="xp-burst-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2l2.6 6.2 6.6.6-5 4.4 1.5 6.5L12 16.3l-5.7 3.4 1.5-6.5-5-4.4 6.6-.6L12 2z"/>
+                </svg>
+            </span>
+            <div class="xp-burst-text">
+                <div class="xp-burst-amount">+<span class="xp-burst-number">0</span> Նիշ</div>
+                <div class="xp-burst-sub">Վաստակած էք</div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(container);
+    void container.offsetWidth;
+    container.classList.add('show');
+
+    animateNumberCountUp(container.querySelector('.xp-burst-number'), amount, 550);
+
+    xpAnimationTimer = window.setTimeout(() => {
+        container.classList.remove('show');
+        container.classList.add('hide');
+        xpAnimationCleanupTimer = window.setTimeout(() => {
+            container.remove();
+            xpAnimationCleanupTimer = null;
+        }, 420);
+        xpAnimationTimer = null;
+    }, 2200);
+};
+
 // --- GUEST OVERLAY ---
 window.showGuestOverlay = function () {
     // Dismiss keyboard on mobile
@@ -1321,8 +1435,10 @@ window.showGuestOverlay = function () {
 // --- SERVICE WORKER REGISTRATION ---
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Service Worker registered', reg))
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => {
+                reg.update().catch(() => {});
+            })
             .catch(err => console.error('Service Worker registration failed', err));
     });
 }

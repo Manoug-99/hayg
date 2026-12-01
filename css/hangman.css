@@ -14,11 +14,13 @@
 
 .hangman-container {
     width: min(100%, 760px);
-    min-height: 100dvh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     margin: 0 auto;
-    padding: 0 18px 18px;
+    padding: max(6px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
 }
 
 .hangman-container .game-header {
