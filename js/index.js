@@ -1,17 +1,45 @@
 const body = document.body;
 const darkModeToggle = document.getElementById('dark-mode-toggle');
 
+function rgbToHex(color) {
+    const match = typeof color === 'string' && color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (!match) return null;
+    const toHex = n => Number(n).toString(16).padStart(2, '0');
+    return `#${toHex(match[1])}${toHex(match[2])}${toHex(match[3])}`;
+}
+
+function syncSystemBarColors() {
+    const isDark = body.classList.contains('dark-mode');
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+    const bgColor = getComputedStyle(body).backgroundColor;
+    const hexColor = rgbToHex(bgColor);
+    if (!hexColor || bgColor === 'rgba(0, 0, 0, 0)') return;
+
+    document.documentElement.style.backgroundColor = hexColor;
+    let themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeMeta) {
+        themeMeta = document.createElement('meta');
+        themeMeta.name = 'theme-color';
+        document.head.appendChild(themeMeta);
+    }
+    themeMeta.setAttribute('content', hexColor);
+}
+
 function setDarkMode(enabled) {
     body.classList.toggle('dark-mode', enabled);
     if (darkModeToggle) {
         darkModeToggle.querySelector('img').src = enabled ? 'pics/icons/sun.png' : 'pics/icons/night.png';
     }
     localStorage.setItem('darkMode', enabled);
+    syncSystemBarColors();
 }
 
 // Sync with localStorage preference, default to dark-mode (true) if not set
 const savedDarkMode = localStorage.getItem('darkMode') !== 'false';
 setDarkMode(savedDarkMode);
+window.addEventListener('DOMContentLoaded', syncSystemBarColors);
+window.addEventListener('load', syncSystemBarColors);
 
 if (darkModeToggle) {
     darkModeToggle.addEventListener('click', () => {
