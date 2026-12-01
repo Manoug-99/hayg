@@ -946,18 +946,13 @@
 
 @media (max-width: 600px) {
     .hangman-container {
-        height: 100dvh;
-        min-height: 0;
-        max-height: 100dvh;
-        overflow: hidden;
-        padding: 0 10px max(8px, env(safe-area-inset-bottom, 0px));
+        min-height: 100dvh;
+        padding: 0 10px 12px;
     }
 
     .hangman-stats {
         gap: 4px;
-        padding: 8px 5px;
-        margin: 4px 0 6px;
-        flex-shrink: 0;
+        padding: 10px 5px;
     }
 
     .hangman-stats .stat-label {
@@ -971,21 +966,17 @@
     .hangman-play-area {
         grid-template-columns: minmax(110px, 0.72fr) minmax(0, 1.28fr);
         gap: 8px;
-        flex: 1 1 auto;
-        min-height: 0;
-        padding: 10px 8px;
-        overflow: hidden;
+        min-height: 210px;
+        padding: 12px 8px;
     }
 
     .hangman-art {
         width: 100%;
-        max-height: 100%;
     }
 
     .hangman-keyboard {
-        flex-shrink: 0;
-        gap: 5px;
-        padding-top: 8px;
+        gap: 6px;
+        padding-top: 10px;
     }
 
     .hangman-keyboard .keyboard-row {
@@ -994,7 +985,7 @@
 
     .hangman-key {
         flex-basis: 9.1%;
-        min-height: clamp(34px, 5.8dvh, 43px);
+        min-height: 43px;
         border-radius: 8px;
     }
 

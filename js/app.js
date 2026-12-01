@@ -895,21 +895,6 @@ function initParticles() {
 // --- DARK MODE TOGGLE ---
 const darkModeToggle = document.getElementById('dark-mode-toggle');
 
-function syncDashboardSystemBars() {
-    const isDark = document.body.classList.contains('dark-mode');
-    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-
-    const bgColor = getComputedStyle(document.body).backgroundColor;
-    const match = typeof bgColor === 'string' && bgColor.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
-    if (!match || bgColor === 'rgba(0, 0, 0, 0)') return;
-
-    const toHex = n => Number(n).toString(16).padStart(2, '0');
-    const hexColor = `#${toHex(match[1])}${toHex(match[2])}${toHex(match[3])}`;
-    document.documentElement.style.backgroundColor = hexColor;
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', hexColor);
-}
-
 if (darkModeToggle) {
     // Sync with 'darkMode' which is used by games in index.js
     const savedTheme = localStorage.getItem('darkMode');
@@ -922,16 +907,13 @@ if (darkModeToggle) {
         document.body.classList.add('dark-mode');
         darkModeToggle.querySelector('img').src = 'pics/icons/sun.png';
     }
-    syncDashboardSystemBars();
 
     darkModeToggle.addEventListener('click', () => {
         const isDarkNow = document.body.classList.toggle('dark-mode');
         darkModeToggle.querySelector('img').src = isDarkNow ? 'pics/icons/sun.png' : 'pics/icons/night.png';
         localStorage.setItem('darkMode', isDarkNow);
-        syncDashboardSystemBars();
     });
 }
-window.addEventListener('load', syncDashboardSystemBars);
 
 // --- INITIALIZE & LOADING ANIMATION ---
 function hideLoader() {

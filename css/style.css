@@ -305,12 +305,10 @@ button,
 .navbar {
     position: fixed;
     top: 0;
-    left: 0;
-    right: 0;
     width: 100%;
     z-index: 1000;
     transition: padding 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-    padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 0 1rem;
+    padding: 1rem 0;
     background: transparent;
     border-bottom: 1px solid transparent;
 }
