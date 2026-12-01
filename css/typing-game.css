@@ -25,9 +25,8 @@
     width: 100%;
     max-width: 800px;
     margin: 0 auto;
-    padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
-    height: 100dvh;
-    overflow: hidden;
+    padding: 10px;
+    height: 100vh;
     box-sizing: border-box;
 }
 
