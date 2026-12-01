@@ -42,22 +42,27 @@ window.showToast = function (message, type = 'success', duration = null, showIco
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
 
-    let icon = '✅';
-    if (type === 'error') icon = '❌';
-    if (type === 'warning') icon = '⚠️';
+    const toastSvgIcons = {
+        success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>`,
+        error: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>`,
+        warning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`
+    };
 
     if (showIcon) {
-        const iconNode = document.createElement(type === 'streak' ? 'img' : 'span');
         if (type === 'streak') {
+            const iconNode = document.createElement('img');
             iconNode.src = 'pics/streaks/fire-static.svg';
             iconNode.alt = '';
             iconNode.setAttribute('aria-hidden', 'true');
             iconNode.className = 'toast-streak-icon';
+            toast.appendChild(iconNode);
         } else {
-            iconNode.textContent = icon;
-            iconNode.style.marginRight = '8px';
+            const iconNode = document.createElement('span');
+            iconNode.className = `toast-icon toast-icon-${type}`;
+            iconNode.setAttribute('aria-hidden', 'true');
+            iconNode.innerHTML = toastSvgIcons[type] || toastSvgIcons.success;
+            toast.appendChild(iconNode);
         }
-        toast.appendChild(iconNode);
     }
 
     const textNode = document.createElement('span');
@@ -119,7 +124,7 @@ window.HaygAPI = {
                 const newTotalScore = Number(award.total_score) || 0;
                 const newStreak = Number(award.streak_count) || 0;
                 if (window.showToast && score > 0) {
-                    window.showToast(`+${score} Նիշ Վաստակած էք!`, 'success', null, false);
+                    window.showToast(`+${score} Նիշ`, 'success', null, false);
                 }
                 if (window.updateDashboardUI) {
                     window.updateDashboardUI(true);
@@ -131,7 +136,7 @@ window.HaygAPI = {
                         if (window.showStreakAnimation) {
                             window.showStreakAnimation(newStreak);
                         } else if (window.showToast) {
-                            window.showToast(`${newStreak} Օրուայ Շարք!`, 'streak');
+                            window.showToast(`${newStreak} Օրուայ Շարք`, 'streak');
                         }
                     }, 800);
                 }
@@ -160,7 +165,7 @@ window.HaygAPI = {
 
         // Show XP alert for the game for ALL players (including guests)
         if (window.showToast && score > 0) {
-            window.showToast(`+${score} Նիշ Վաստակած էք!`, 'success', null, false);
+            window.showToast(`+${score} Նիշ`, 'success', null, false);
         }
 
         if (!sb_api) return null;
@@ -230,7 +235,7 @@ window.HaygAPI = {
                         if (window.showStreakAnimation) {
                             window.showStreakAnimation(newStreak);
                         } else if (window.showToast) {
-                            window.showToast(`${newStreak} Օրուայ Շարք!`, 'streak');
+                            window.showToast(`${newStreak} Օրուայ Շարք`, 'streak');
                         }
                     }, 800);
                 }
@@ -556,7 +561,7 @@ function getApiAudioContext() {
             }
         }
         if (apiAudioContext && apiAudioContext.state === 'suspended') {
-            apiAudioContext.resume().catch(() => {});
+            apiAudioContext.resume().catch(() => { });
         }
         return apiAudioContext;
     } catch (_) {
@@ -807,6 +812,28 @@ function playStreakSound() {
 window.playRankUpSound = playRankUpSound;
 window.playStreakSound = playStreakSound;
 
+const rankUpQuotes = {
+    'Պղինձ Գ': 'Բարի սկիզբ՝ պղինձէ առաջին աստիճանդ է, ամէն խաղով աւելի վեր պիտի բարձրանաս։',
+    'Պղինձ Բ': 'Պղինձ Բ մտար՝ առաջին քայլերդ արդէն տեղը կը դրուին։',
+    'Պղինձ Ա': 'Պղինձ Ա հասար՝ արծաթէն միայն մէկ քայլ հեռու ես։',
+    'Արծաթ Գ': 'Շնորհաւոր՝ պղինձը ետեւ թողեցիր եւ արծաթի մակարդակ բարձրացար։',
+    'Արծաթ Բ': 'Արծաթ Բ՝ քու արագութիւնդ ու բառերուդ գիտութիւնը աւելի կը փայլին։',
+    'Արծաթ Ա': 'Արծաթ Ա հասար՝ ոսկիի դուռը արդէն դիմացդ է։',
+    'Ոսկի Գ': 'Ոսկի Գ բարձրացար՝ հիմա արդէն իսկական փորձառու խաղացող ես։',
+    'Ոսկի Բ': 'Ոսկի Բ՝ քու աշխատանքդ ու ճշգրտութիւնդ ոսկիի պէս կը փայլին։',
+    'Ոսկի Ա': 'Ոսկի Ա հասար՝ ամէն բառ աւելի դիւրին եւ արագ կը գտնես։',
+    'Ադամանդ Գ': 'Ադամանդ Գ մտար՝ հազուագիւտ ու փայլուն մակարդակի հասար։',
+    'Ադամանդ Բ': 'Ադամանդ Բ՝ քու միտքդ ադամանդի պէս սուր է։',
+    'Ադամանդ Ա': 'Ադամանդ Ա հասար՝ միայն քիչեր կը հասնին այս բարձրութեան։',
+    'Զմրուխտ Գ': 'Զմրուխտ Գ բարձրացար՝ կանաչ գոհարի պէս թարմ ու կենդանի խաղ։',
+    'Զմրուխտ Բ': 'Զմրուխտ Բ՝ ամէն նոր բառով քու յաջողութիւնդ աւելի կը խորանայ։',
+    'Զմրուխտ Ա': 'Զմրուխտ Ա հասար՝ գրեթէ գագաթին մօտեցար։',
+    'Սուտակ Գ': 'Սուտակ Գ մտար՝ թագաւորական քարի պէս հզօր ու հաստատ։',
+    'Սուտակ Բ': 'Սուտակ Բ՝ քու խաղդ արդէն վարպետի մակարդակի շատ մօտ է։',
+    'Սուտակ Ա': 'Սուտակ Ա հասար՝ ամէնաբարձր մակարդակին միայն մէկ քայլ մնաց։',
+    'Վարպետ': 'Հասար ամէնաբարձր գագաթին՝ դուն արդէն Հայկի Վարպետն ես։'
+};
+
 window.showRankUpAnimation = function (rankName, badge) {
     // Dismiss keyboard on mobile to show full screen
     const nativeInput = document.getElementById('native-keyboard-input');
@@ -834,9 +861,12 @@ window.showRankUpAnimation = function (rankName, badge) {
             <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
             <div class="rank-up-content">
                 <div class="rank-up-label">ՆՈՐ ՄԱԿԱՐԴԱԿ</div>
-                <img class="rank-up-badge" alt="" aria-hidden="true">
+                <div class="rank-up-badge-wrap">
+                    <img class="rank-up-badge" alt="" aria-hidden="true">
+                    <span class="rank-up-badge-shine" aria-hidden="true"></span>
+                </div>
                 <div class="rank-up-name"></div>
-                <div class="rank-up-msg">Շնորհաւոր! Դուք բարձրացաք նոր մակարդակ:</div>
+                <div class="rank-up-msg">Շնորհաւոր։ Դուք բարձրացաք նոր մակարդակ:</div>
                 <button type="button" class="rank-up-btn" id="rank-up-continue-btn">Շարունակել</button>
             </div>
         `;
@@ -855,6 +885,10 @@ window.showRankUpAnimation = function (rankName, badge) {
 
     overlay.querySelector('.rank-up-badge').src = badge;
     overlay.querySelector('.rank-up-name').textContent = rankName;
+    const msgEl = overlay.querySelector('.rank-up-msg');
+    if (msgEl) {
+        msgEl.textContent = rankUpQuotes[rankName] || 'Շնորհաւոր։ Դուք բարձրացաք նոր մակարդակ։';
+    }
     overlay.classList.add('show');
 
     // Simple confetti
@@ -907,34 +941,118 @@ window.startConfetti = function () {
 };
 
 const streakMotivationalQuotes = [
-    'Ամէն օրուան փոքր քայլը քեզ աւելի մօտ կը բերէ նպատակիդ։',
-    'Շարունակէ՛ քու յարատեւութիւնդ օրէ օր կը զօրանայ։',
-    'Այսօրուան ջանքերդ վաղուան յաջողութիւնդ կը կառուցեն։',
-    'Մի՛ կանգնիր ամէն նոր օր նոր կարելիութիւն մըն է։',
-    'Քու հետեւողականութիւնդ ուժիդ իսկական նշանն է։',
-    'Մեծ յաջողութիւնները կը սկսին փոքր, բայց հաստատ քայլերէ։',
-    'Հաւատա՛ կարողութեանդ ամէն փորձ քեզ աւելի կը զարգացնէ։',
-    'Քայլ առ քայլ, օրէ օր, աւելի կը մօտենաս նպատակիդ։',
-    'Յարատեւէ՛, նոյնիսկ երբ ճամբան դժուար է դուն կրնաս։',
-    'Ամէն օր նոր առիթ մըն է՝ աւելի լաւը ընելու։'
+    'Ամէն օր խաղալով՝ կրակդ վառ կը պահես ու աւելի կը զօրանաս։',
+    'Մի՛ ձգեր որ կրակը մարի՝ ամէն օր փոքր խաղ մըն ալ հերիք է։',
+    'Այսօր ալ վառ պահեցիր կրակդ՝ վաղն ալ նոյն ձեւով շարունակէ։',
+    'Փոքր կայծէն մեծ կրակ կը վառի՝ քու ամէնօրեայ քայլերդ ալ այդպէս են։',
+    'Ամէն նոր օր կրակդ աւելի տաք եւ աւելի ուժեղ կը դառնայ։',
+    'Քու կրակդ չի մարիր, որովհետեւ ամէն օր կը վերադառնաս։',
+    'Ամէն օր քիչ մը խաղալը կրակը կենդանի կը պահէ։',
+    'Կրակդ միշտ վառ է՝ հայերէնդ ալ օրէ օր աւելի կը բացուի։',
+    'Այսօրուան կրակը վաղուան աւելի մեծ լոյսն է։',
+    'Երբ ամէն օր կը խաղաս, փոքր բոցը մեծ ուժ կը դառնայ։',
+    'Չկանգնիս՝ կրակդ տաք պահէ եւ նոր բառեր սորվէ։',
+    'Ամէն օր գոնէ մէկ խաղ՝ եւ շարքդ երբեք չի կտրուիր։',
+    'Կրակդ վառ մնաց, որովհետեւ այսօր ալ ժամանակ տրամադրեցիր։',
+    'Օրէ օր կը մեծնայ թէ՛ կրակդ, թէ՛ հայերէնով խաղալու արագութիւնդ։',
+    '{count} օր է որ կրակդ վառ է՝ մի՛ ձգեր որ հանգչի։',
+    'Արդէն {count} օր իրարու ետեւէ՝ կրակդ ամէն օր աւելի ուժեղ կը վառի։',
+    '{count} օրուայ կրակը ցոյց կու տայ, որ ամէն օր կը յիշես հայերէն խաղալ։',
+    'Քու {count} օրուայ շարքը տաք կրակի պէս է՝ ամէն օր աւելի կը բարձրանայ։',
+    '{count} օր առանց դադրելու՝ այս կրակը քու ամէնօրեայ ուժդ է։',
+    'Շնորհաւոր {count} օրուայ շարքդ՝ վաղն ալ արի եւ կրակը վառ պահէ։',
+    'Այս {count} օրերու կրակով շատ լաւ սովորութիւն մը շինեցիր։',
+    '{count} օր շարունակ վառ մնացիր՝ հիմա ալ յաջորդ օրուան կրակը պատրաստ է։',
+    '{count} օր է կը խաղաս՝ ամէն նոր օր կրակիդ նոր ուժ կու տաս։',
+    'Ահա {count} օրուայ բոցը՝ փոքր քայլերով մեծ շարք կը կազմես։'
 ];
 const streakMilestoneQuotes = {
-    1: 'Առաջին քայլդ կատարեցիր ամէն երկար ճամբայ այսպէս կը սկսի։',
-    7: 'Շաբաթ մը շարունակեցիր յարատեւութիւնդ արդէն իսկական ուժի վերածուած է։',
-    14: 'Երկու շաբաթուան յարատեւութիւնդ ապացոյց մըն է, թէ կրնաս շարունակել։',
-    30: 'Ամբողջ ամիս մը՝ ամէն օր քայլ առ քայլ։ Ասիկա մեծ յաջողութիւն մըն է։',
-    60: 'Վաթսուն օր շարունակ՝ դուն ինքզինքդ կը գերազանցես։ Շարունակէ՛ նոյն ոգիով։',
-    100: 'Հարիւր օրուան այս յարատեւութիւնը մեծ նուաճում մըն է հպարտ եղիր։'
+    1: [
+        'Այսօր վառեցիր առաջին կրակդ։ Ամէն օր գոնէ մէկ խաղ խաղալով՝ կրակը չի մարիր ու օրէ օր կը մեծնայ։',
+        'Առաջին օրուան կրակը վառեցաւ։ Վաղը դարձեալ խաղալով թիւդ կը դառնայ 2 օր ու շարքդ կը շարունակուի։',
+        'Բարի սկիզբ՝ այսօրուան խաղով սկսաւ քու օրական կրակը։ Ամէն օր վերադարձիր, որ կրակդ վառ մնայ։',
+        'Ասիկա քու շարքիդ առաջին օրն է։ Երբ ամէն օր խաղաս, այս փոքր կրակը օրէ օր կը մեծնայ։'
+    ],
+    2: [
+        'Երկրորդ օրն ալ վերադարձար՝ կրակդ արդէն տեղը կը դրուի։',
+        'Երկու օր իրարու ետեւէ՝ երէկուան կրակը այսօր ալ վառ պահեցիր։'
+    ],
+    3: [
+        'Երեք օր շարունակ՝ կրակդ արդէն լաւ բռնած է։',
+        'Երեք օր է կրակը չի մարիր՝ այսպէս կը սկսի լաւ սովորութիւնը։'
+    ],
+    5: [
+        'Հինգ օր իրարու ետեւէ՝ կրակդ արդէն տաք ու զօրաւոր է։',
+        'Հինգ օր վառ մնացիր՝ ամէն օր խաղալը արդէն դիւրին կը դառնայ։'
+    ],
+    7: [
+        'Ամբողջ շաբաթ մը կրակդ վառ պահեցիր՝ 7 օր անընդհատ։',
+        'Եօթը օր շարունակ՝ փոքր կայծը արդէն մեծ կրակ դարձած է։'
+    ],
+    10: [
+        'Տասը օր շարունակ՝ կրակդ երկու թիւի հասաւ, մի՛ կանգնիր։',
+        'Արդէն 10 օր է կրակդ կը վառի՝ հիանալի սովորութիւն է։'
+    ],
+    14: [
+        'Երկու շաբաթ կրակդ չմարեցաւ՝ ապացուցեցիր որ կրնաս շարունակել։',
+        'Տասնչորս օր իրարու ետեւէ՝ կրակդ հաստատ ու կենդանի է։'
+    ],
+    21: [
+        'Քսանմէկ օր է կրակը վառ է՝ ամէն օր խաղալը արդէն բնական դարձած է։',
+        'Երեք շաբաթ անընդհատ՝ կրակդ ամէն օր քեզ կը սպասէ։'
+    ],
+    30: [
+        'Ամբողջ ամիս մը՝ 30 օր շարունակ կրակդ վառ պահեցիր։',
+        'Երեսուն օր իրարու ետեւէ՝ այս կրակը մեծ աշխատանքի արդիւնք է։'
+    ],
+    50: [
+        'Յիսուն օր շարունակ՝ կրակդ կէս հարիւրի հասաւ։',
+        'Արդէն 50 օր է կրակդ կը վառի՝ շարունակէ նոյն թափով։'
+    ],
+    60: [
+        'Երկու ամիս՝ 60 օր շարունակ կրակդ չէ մարած։',
+        'Վաթսուն օր իրարու ետեւէ՝ քու կրակդ միշտ բարձր է։'
+    ],
+    75: [
+        'Եօթանասունհինգ օր է կրակդ վառ կը մնայ՝ շատ ուժեղ արդիւնք է։',
+        '75 օր իրարու ետեւէ՝ կրակդ հարիւրի ճամբուն վրայ է։'
+    ],
+    100: [
+        'Հարիւր օր շարունակ՝ կրակդ 100 օր վառ պահեցիր, հպարտ եղիր։',
+        '100 օրուայ կրակ՝ ամէն օր վերադարձար ու երբեք չմոռցար։'
+    ],
+    150: [
+        'Հարիւր յիսուն օր իրարու ետեւէ՝ կրակդ անհանգիստ կը վառի։',
+        '150 օր շարունակ՝ այսքան երկար ժամանակ կրակդ վառ պահելը մեծ բան է։'
+    ],
+    200: [
+        'Երկու հարիւր օր շարունակ՝ կրակդ 200 օրուայ մեծ բոց դարձած է։',
+        '200 օր իրարու ետեւէ՝ ամէն օր խաղալը քեզ շատ առաջ տարած է։'
+    ],
+    365: [
+        'Ամբողջ տարի մը՝ 365 օր կրակդ չմարեցաւ։',
+        'Մէկ ամբողջ տարի ամէն օր խաղացիր՝ 365 օրուայ անմար կրակ։'
+    ]
 };
 let unusedStreakQuotes = [...streakMotivationalQuotes];
 
-function getNextStreakQuote() {
+function getMilestoneQuote(streakCount) {
+    const entry = streakMilestoneQuotes[streakCount];
+    if (!entry) return null;
+    if (Array.isArray(entry)) {
+        return entry[Math.floor(Math.random() * entry.length)];
+    }
+    return entry;
+}
+
+function getNextStreakQuote(streakCount = 1) {
     if (unusedStreakQuotes.length === 0) {
         unusedStreakQuotes = [...streakMotivationalQuotes];
     }
 
     const quoteIndex = Math.floor(Math.random() * unusedStreakQuotes.length);
-    return unusedStreakQuotes.splice(quoteIndex, 1)[0];
+    const quoteTemplate = unusedStreakQuotes.splice(quoteIndex, 1)[0];
+    return quoteTemplate.replace(/\{count\}/g, String(streakCount));
 }
 
 function typeStreakQuote(message, status, quote) {
@@ -967,6 +1085,38 @@ function typeStreakQuote(message, status, quote) {
         }
     }, 32);
     message.dataset.typingTimer = String(timer);
+}
+
+function animateNumberCountUp(el, targetValue, duration = 700, onComplete = null) {
+    if (!el) return;
+    const target = Math.max(0, Math.round(Number(targetValue) || 0));
+    const prevRaf = Number(el.dataset.countRaf);
+    if (prevRaf) window.cancelAnimationFrame(prevRaf);
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || target === 0) {
+        el.textContent = String(target);
+        delete el.dataset.countRaf;
+        if (onComplete) onComplete();
+        return;
+    }
+
+    el.textContent = '0';
+    const startTime = performance.now();
+    const step = (now) => {
+        if (!document.body.contains(el)) return;
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (progress < 1) {
+            el.dataset.countRaf = String(requestAnimationFrame(step));
+        } else {
+            el.textContent = String(target);
+            delete el.dataset.countRaf;
+            if (onComplete) onComplete();
+        }
+    };
+    el.dataset.countRaf = String(requestAnimationFrame(step));
 }
 
 // --- STREAK OVERLAY & FIRE ANIMATION ---
@@ -1008,7 +1158,7 @@ window.showStreakAnimation = function (streakCount = 1) {
                     <img class="streak-flame-icon" src="pics/streaks/fire.svg" alt="" aria-hidden="true">
                 </div>
                 <div class="streak-count-display">
-                    <span class="streak-count-number">${streakCount}</span>
+                    <span class="streak-count-number">0</span>
                     <span class="streak-count-text">Օրուայ Շարք</span>
                 </div>
                 <div class="streak-msg" aria-hidden="true"></div>
@@ -1022,11 +1172,17 @@ window.showStreakAnimation = function (streakCount = 1) {
         if (continueBtn) {
             continueBtn.addEventListener('click', dismissOverlay);
         }
-    } else {
-        overlay.querySelector('.streak-count-number').textContent = streakCount;
     }
 
-    const quote = streakMilestoneQuotes[streakCount] || getNextStreakQuote();
+    const streakNumberEl = overlay.querySelector('.streak-count-number');
+    if (streakNumberEl) {
+        streakNumberEl.classList.remove('is-popped');
+        animateNumberCountUp(streakNumberEl, streakCount, 750, () => {
+            streakNumberEl.classList.add('is-popped');
+        });
+    }
+
+    const quote = getMilestoneQuote(streakCount) || getNextStreakQuote(streakCount);
     typeStreakQuote(
         overlay.querySelector('.streak-msg'),
         overlay.querySelector('.streak-msg-status'),

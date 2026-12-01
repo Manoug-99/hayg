@@ -400,7 +400,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             updateKeyboardColor(correctLetter, "correct");
 
-            showMessage(`💡 ${randIdx + 1}-րդ տառը «${correctLetter}» է`);
+            showMessage(`${randIdx + 1}-րդ տառը «${correctLetter}» է`);
 
             const currentRow = maxGuesses - guessesRemaining;
             const hintBox = document.getElementById(`box-${currentRow}-${randIdx}`);
@@ -430,9 +430,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
                 updateHintUI();
 
-                showMessage(`💡 ${toEliminate.join(", ")} սխալ տառերը հեռացուեցան`);
+                showMessage(`${toEliminate.join(", ")} սխալ տառերը հեռացուեցան`);
             } else {
-                showMessage("💡 Այլեւս յուշումներ չկան");
+                showMessage("Այլեւս յուշումներ չկան");
             }
         }
     }

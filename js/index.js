@@ -20,15 +20,19 @@ if (darkModeToggle) {
 }
 
 // --- Native Keyboard Management ---
+const gameId = body.id;
+const keyboardScopeKey = gameId || window.location.pathname.split('/').pop() || 'default';
 const keyboardLayouts = Object.freeze({
     current: Object.freeze(['ԷԹՓՁՋՐՉՃԺԾ', 'ՔՈԵՌՏԸՒԻՕՊ', 'ԱՍԴՖԳՀՅԿԼ', 'ԶԽՑՎԲՆՄՇՂ']),
     alternate: Object.freeze(['ՁՅՕՌԺ', 'ԽՎԷՐԴԵԸԻՈԲՉՋ', 'ԱՍՏՖԿՀՃՔԼԹՓ', 'ԶՑԳՒՊՆՄՇՂԾ'])
 });
-const keyboardLayoutStorageKey = 'armenianKeyboardLayout';
+const keyboardLayoutStorageKey = `armenianKeyboardLayout_${keyboardScopeKey}`;
+const nativeKeyboardStorageKey = `nativeKeyboard_${keyboardScopeKey}`;
 let selectedKeyboardLayout = 'current';
 
 try {
     const savedLayout = localStorage.getItem(keyboardLayoutStorageKey) ||
+        localStorage.getItem('armenianKeyboardLayout') ||
         localStorage.getItem('hangman_keyboard_layout');
     if (Object.hasOwn(keyboardLayouts, savedLayout)) {
         selectedKeyboardLayout = savedLayout;
@@ -77,7 +81,6 @@ window.addEventListener('storage', event => {
 });
 
 const keyboardArea = document.querySelector('#hangman-keyboard, #keyboard-container');
-const gameId = body.id;
 const ztypeStartMenu = document.querySelector('#start-menu .overlay-panel');
 const gameHeader = document.querySelector('.game-header');
 const keyboardSettingsButton = document.createElement('button');
@@ -168,7 +171,7 @@ function setNativeKeyboard(enabled) {
     body.classList.toggle('native-keyboard-mode', enabled);
     syncNativeKeyboardViewport();
     try {
-        localStorage.setItem('nativeKeyboard', String(enabled));
+        localStorage.setItem(nativeKeyboardStorageKey, String(enabled));
     } catch (error) {
         console.error('Could not save native keyboard preference:', error);
     }
@@ -224,7 +227,12 @@ window.setGameKeyboardActive = function (active) {
 };
 
 try {
-    nativeKeyboardEnabled = gameId !== 'ztype-game-body' && localStorage.getItem('nativeKeyboard') === 'true';
+    const savedNative = localStorage.getItem(nativeKeyboardStorageKey);
+    nativeKeyboardEnabled = gameId !== 'ztype-game-body' && (
+        savedNative !== null
+            ? savedNative === 'true'
+            : localStorage.getItem('nativeKeyboard') === 'true'
+    );
 } catch (error) {
     console.error('Could not load native keyboard preference:', error);
 }
@@ -308,7 +316,6 @@ function createKeyboardSettingsOverlay(ztypeOnly) {
         button.addEventListener('click', () => {
             keyboardModeForSelection(option.id === 'mobile' ? 'mobile' : option.layout);
             updateKeyboardSettingsSelection();
-            overlay.hidden = true;
             syncNativeKeyboardFocus();
         });
         optionList.appendChild(button);

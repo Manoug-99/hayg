@@ -250,7 +250,7 @@ async function signIn(email, password) {
         if (error) {
             showToast('Մուտքը ձախողեցաւ: Սխալ ել-նամակ կամ գաղտնաբառ:', 'error');
         } else {
-            showToast('Բարի վերադարձ!', 'success');
+            showToast('Բարի վերադարձ', 'success');
             closeAuthModal();
             checkUser();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -278,7 +278,7 @@ async function verifyEmailCode(email, code) {
         if (error) {
             showToast('Հաստատումը ձախողեցաւ: Սխալ կամ ժամկէտանց կոտ:', 'error');
         } else {
-            showToast('Յաջողութեամբ հաստատուեցաք!', 'success');
+            showToast('Յաջողութեամբ հաստատուեցաք', 'success');
             closeAuthModal();
             checkUser();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -536,7 +536,7 @@ function renderPersonalDashboard(data) {
     const hasNextRank = rankInfo.current.name !== rankInfo.next.name;
     const milestoneText = hasNextRank
         ? `Յաջորդը՝ ${rankInfo.next.name} (${rankInfo.next.xp} Նիշ)`
-        : 'Առաւելագոյն Մակարդակ!';
+        : 'Առաւելագոյն Մակարդակ';
     document.getElementById('dash-next-text').textContent = milestoneText;
     const nextRankBadge = document.getElementById('dash-next-badge');
     nextRankBadge.src = rankInfo.next.badge;
@@ -1152,9 +1152,11 @@ function setActiveLeaderboardFilter(game) {
 
     const label = document.querySelector('.leaderboard-game-label');
     const toggle = document.getElementById('leaderboard-game-toggle');
+    const leaderboardSection = document.getElementById('leaderboard');
     const selectedLabel = selectedOption.textContent.trim();
     if (label) label.textContent = selectedLabel;
     if (toggle) toggle.setAttribute('aria-label', `Խաղի զտիչ՝ ${selectedLabel}`);
+    if (leaderboardSection) leaderboardSection.dataset.game = game;
     return true;
 }
 

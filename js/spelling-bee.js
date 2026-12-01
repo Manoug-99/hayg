@@ -416,7 +416,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const completionBonus = 100;
             score += completionBonus; // Completion Bonus
             updateUI();
-            showMessage("Շնորհաւոր, բոլորը գտար!");
+            showMessage("Շնորհաւոր, բոլորը գտար");
 
             // Submit completion bonus XP
             if (window.HaygAPI) {

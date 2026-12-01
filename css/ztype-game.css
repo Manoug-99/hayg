@@ -63,6 +63,7 @@ body {
     width: 100%;
     height: 100%;
     z-index: 0;
+    will-change: transform;
 }
 
 /* ===== HUD ===== */
@@ -91,8 +92,18 @@ body {
 
 .hud-right {
     justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 5px;
     font-size: 20px;
     letter-spacing: 2px;
+}
+
+.ztype-heart-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--neon-red);
+    display: inline-block;
 }
 
 .hud-center {
@@ -140,7 +151,7 @@ body {
     height: 36px;
     border: 1px solid var(--space-border);
     border-radius: 50%;
-    background: var(--space-surface);
+    background: rgba(10, 20, 50, 0.94);
     color: var(--text-primary);
     font-size: 16px;
     display: flex;
@@ -148,8 +159,7 @@ body {
     justify-content: center;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
-    backdrop-filter: blur(8px);
+    transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
 .hud-btn:hover {
@@ -167,10 +177,9 @@ body {
     display: flex;
     gap: 3px;
     padding: 8px 16px;
-    background: rgba(5, 10, 30, 0.9);
+    background: rgba(5, 10, 30, 0.94);
     border: 1px solid var(--space-border);
     border-radius: 12px;
-    backdrop-filter: blur(12px);
     min-height: 42px;
     align-items: center;
     transition: opacity 0.2s ease;
@@ -195,8 +204,6 @@ body {
 
 .word-target .letter.current {
     color: var(--neon-cyan);
-    text-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
-    animation: pulse-letter 0.8s ease-in-out infinite;
 }
 
 @keyframes pulse-letter {
@@ -219,14 +226,25 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(5, 10, 24, 0.7);
+    background: rgba(5, 10, 24, 0.78);
     backdrop-filter: blur(6px);
-    transition: opacity 0.4s ease;
+    transition: opacity 0.25s ease, visibility 0s linear 0s;
 }
 
 .overlay.hidden {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    backdrop-filter: none;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.overlay.hidden .overlay-panel {
+    backdrop-filter: none;
+}
+
+.overlay.hidden .pulse-btn {
+    animation: none;
 }
 
 .overlay-panel {
