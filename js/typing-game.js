@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const bestScores = { 60: 0, 120: 0, 300: 0 };
     let bestSpeed = 0;
     let signedInUserId = null;
+    let personalBestLoaded = false;
     let personalBestPromise = Promise.resolve();
 
     let audioContext;
@@ -57,9 +58,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     function renderSelectedBest() {
         const duration = Number(timerSelect.value);
         const best = bestScores[duration] || 0;
-        startBestDisplay.textContent = String(best);
-        bestScoreDisplay.textContent = String(best);
-        bestSpeedDisplay.textContent = String(bestSpeed);
+        startBestDisplay.textContent = personalBestLoaded ? String(best) : "…";
+        bestScoreDisplay.textContent = personalBestLoaded ? String(best) : "…";
+        bestSpeedDisplay.textContent = personalBestLoaded ? String(bestSpeed) : "…";
         durationOptions.forEach(option => {
             const selected = Number(option.dataset.duration) === duration;
             option.classList.toggle("is-selected", selected);
@@ -115,6 +116,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 console.error("Could not load typing-game best speed from the database:", error);
             }
         }
+        personalBestLoaded = true;
         renderSelectedBest();
     }
 
@@ -123,6 +125,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (score <= previousBest) return false;
 
         bestScores[duration] = score;
+        personalBestLoaded = true;
         renderSelectedBest();
 
         try {
@@ -150,6 +153,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (speed <= bestSpeed) return false;
 
         bestSpeed = speed;
+        personalBestLoaded = true;
         renderSelectedBest();
         try {
             localStorage.setItem(bestSpeedStorageKey(), String(speed));

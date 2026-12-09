@@ -14,6 +14,10 @@ const savedDarkMode = localStorage.getItem('darkMode') !== 'false';
 setDarkMode(savedDarkMode);
 
 if (darkModeToggle) {
+    ['pics/icons/sun.png', 'pics/icons/night.png'].forEach(src => {
+        const img = new Image();
+        img.src = src;
+    });
     darkModeToggle.addEventListener('click', () => {
         setDarkMode(!body.classList.contains('dark-mode'));
     });
@@ -141,6 +145,19 @@ hiddenMobileInput.style.pointerEvents = 'none';
 hiddenMobileInput.style.zIndex = '-1';
 hiddenMobileInput.setAttribute('aria-hidden', 'true');
 document.body.appendChild(hiddenMobileInput);
+
+function syncAppViewportHeight() {
+    const appHeight = window.innerHeight;
+    if (Number.isFinite(appHeight) && appHeight > 0) {
+        document.documentElement.style.setProperty('--app-height', `${Math.floor(appHeight)}px`);
+    }
+}
+
+syncAppViewportHeight();
+window.addEventListener('resize', syncAppViewportHeight);
+window.addEventListener('orientationchange', () => {
+    window.setTimeout(syncAppViewportHeight, 120);
+});
 
 let nativeKeyboardEnabled = false;
 let gameKeyboardActive = false;

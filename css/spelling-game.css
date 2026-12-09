@@ -8,8 +8,8 @@
     --accent: #ec4899;
     --button-bg: #ec4899;
     --button-hover: #db2777;
-    min-height: 100dvh;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    min-height: var(--app-height, 100dvh);
+    padding: max(16px, var(--pwa-safe-top, env(safe-area-inset-top))) 16px max(16px, var(--pwa-safe-bottom, env(safe-area-inset-bottom)));
     display: block;
     font-family: 'Noto Sans Armenian', 'Outfit', sans-serif;
     background:
@@ -257,24 +257,23 @@
 
 .spelling-hint {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     gap: 9px;
     width: fit-content;
     max-width: 100%;
-    height: 3.75rem;
+    min-height: 2.65rem;
     box-sizing: border-box;
     margin: -12px auto 22px;
-    padding: 10px 16px;
+    padding: 8px 14px;
     border: 1px solid var(--surface-border);
     border-radius: 14px;
     background: rgba(236, 72, 153, 0.08);
     color: var(--text-muted);
     font-size: clamp(0.88rem, 3.5vw, 1rem);
     font-weight: 600;
-    line-height: 1.55;
+    line-height: 1.4;
     text-align: left;
-    overflow-y: auto;
 }
 
 .spelling-hint[hidden] {
@@ -283,6 +282,8 @@
 
 .spelling-hint > span:first-child {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
 }
 
 .spelling-question .missing-letter {

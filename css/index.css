@@ -9,10 +9,9 @@
 
 body {
     margin: 0;
-    padding: 0;
+    padding: var(--pwa-safe-top, 0px) var(--safe-right, 0px) var(--pwa-safe-bottom, 0px) var(--safe-left, 0px);
     width: 100%;
-    min-height: 100dvh;
-    /* Using dvh for mobile UI consistency */
+    min-height: var(--app-height, 100dvh);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -20,6 +19,15 @@ body {
     color: var(--text-color);
     transition: background-color 0.3s ease, color 0.3s ease;
     overflow-x: hidden;
+}
+
+body#wordle-game-body,
+body#hangman-game-body,
+body#faces-game-body,
+body#typing-game-body,
+body#spelling-bee-body {
+    height: var(--app-height, 100dvh);
+    overflow: hidden;
 }
 
 body::before {
@@ -259,7 +267,7 @@ h1 {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: env(safe-area-inset-top, 15px) 15px 10px;
+    padding: 12px 15px 10px;
 }
 
 .game-header > :first-child {
@@ -317,6 +325,7 @@ h1 {
     user-select: none;
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     gap: 6px;
     margin: 0 auto;
 }

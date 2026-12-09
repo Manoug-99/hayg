@@ -515,7 +515,9 @@ function renderPersonalDashboard(data) {
     }
 
     const effectiveStreak = getEffectiveStreak(data.streak_count, data.last_active_date);
-    document.getElementById('dash-streak').textContent = effectiveStreak;
+    const dashStreakEl = document.getElementById('dash-streak');
+    dashStreakEl.textContent = effectiveStreak;
+    dashStreakEl.parentElement?.classList.toggle('is-zero', effectiveStreak === 0);
 
     // XP and Ranks
     const currentXp = data.total_score || 0;
@@ -593,6 +595,7 @@ function renderPersonalDashboard(data) {
         }
 
         // Alert if hasn't played today
+        dashStreakEl.parentElement?.classList.toggle('is-zero', effectiveStreak === 0 || !hasPlayedToday);
         const streakCard = document.querySelector('.streak-card');
         if (streakCard) {
             if (!hasPlayedToday && streak > 0) {
@@ -895,6 +898,19 @@ function initParticles() {
 // --- DARK MODE TOGGLE ---
 const darkModeToggle = document.getElementById('dark-mode-toggle');
 
+const preloadedDashboardIcons = [
+    'pics/icons/sun.png',
+    'pics/icons/night.png',
+    'pics/icons/door.png',
+    'pics/profiles/profile-0-static.svg',
+    'pics/streaks/fire.svg',
+    'pics/streaks/fire-static.svg'
+].map(src => {
+    const img = new Image();
+    img.src = src;
+    return img;
+});
+
 if (darkModeToggle) {
     // Sync with 'darkMode' which is used by games in index.js
     const savedTheme = localStorage.getItem('darkMode');
@@ -1009,14 +1025,23 @@ function createLeaderboardScoreControls(game, scoreOptions, selectedScoreType) {
     });
 }
 
-async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLeaderboardScoreType) {
+let leaderboardRequestSeq = 0;
+
+async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLeaderboardScoreType, loadingSource = 'show-all') {
     const tbody = document.getElementById('leaderboard-body');
     if (!tbody) return;
+    const requestId = ++leaderboardRequestSeq;
 
     // Show loading state
     tbody.classList.add('loading-fade');
     const showAllBtn = document.getElementById('show-all-leaderboard');
-    if (showAllBtn) showAllBtn.innerHTML = '<div class="dots-loader"><span></span><span></span><span></span></div>';
+    const collapseBtn = document.getElementById('collapse-leaderboard');
+    const loaderMarkup = '<div class="dots-loader"><span></span><span></span><span></span></div>';
+    if (loadingSource === 'collapse' && collapseBtn) {
+        collapseBtn.innerHTML = loaderMarkup;
+    } else if (showAllBtn) {
+        showAllBtn.innerHTML = loaderMarkup;
+    }
 
     // Update local state
     currentLeaderboardGame = game;
@@ -1025,13 +1050,14 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
     const selectedOption = scoreOptions.some(option => option.value === scoreType)
         ? scoreType
         : 'overall';
-    currentLeaderboardScoreType = scoreOptions.length ? selectedOption : 'overall';
+    const resolvedScoreType = scoreOptions.length ? selectedOption : 'overall';
+    currentLeaderboardScoreType = resolvedScoreType;
 
     const scoreFilters = document.getElementById('leaderboard-score-filters');
     if (scoreFilters) {
         scoreFilters.hidden = !scoreOptions.length;
         scoreFilters.replaceChildren(
-            ...createLeaderboardScoreControls(game, scoreOptions, currentLeaderboardScoreType)
+            ...createLeaderboardScoreControls(game, scoreOptions, resolvedScoreType)
         );
     }
 
@@ -1045,7 +1071,8 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             return;
         }
 
-        let data = await window.HaygAPI.getLeaderboard(game, limit, currentLeaderboardScoreType);
+        let data = await window.HaygAPI.getLeaderboard(game, limit, resolvedScoreType);
+        if (requestId !== leaderboardRequestSeq) return;
 
         // Sort by effective streak if in streak mode
         if (game === 'streak') {
@@ -1064,10 +1091,10 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
         if (valueHeader) {
             if (game === 'streak') {
                 valueHeader.innerHTML = '<img class="fire-inline-icon leaderboard-streak-header-icon" src="pics/streaks/fire-static.svg" alt="" aria-hidden="true">';
-            } else if (currentLeaderboardScoreType !== 'overall') {
+            } else if (resolvedScoreType !== 'overall') {
                 valueHeader.textContent = game === 'hangman'
                     ? 'Շարք'
-                    : currentLeaderboardScoreType === 'typing_speed'
+                    : resolvedScoreType === 'typing_speed'
                         ? 'WPM'
                         : 'Նիշ';
             } else {
@@ -1075,8 +1102,14 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             }
         }
 
+        const leaderboardSection = document.getElementById('leaderboard');
+        if (leaderboardSection) {
+            leaderboardSection.dataset.game = game;
+        }
+
         if (!data || data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">Տակաւին տուեալներ չկան:</td></tr>';
+            tbody.classList.remove('loading-fade');
             return;
         }
 
@@ -1096,19 +1129,19 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             const score = player.game_score || 0;
 
             let valueCell = '';
+            const rankStrength = Math.max(25, Math.round(100 - index * 9));
+            const cellColor = rank === 1
+                ? 'var(--leaderboard-accent, var(--primary))'
+                : `color-mix(in srgb, var(--leaderboard-accent, var(--primary)) ${rankStrength}%, var(--text-muted))`;
+            const cellWeight = rank === 1 ? 800 : rank <= 3 ? 750 : 650;
+            const cellShadow = rank === 1
+                ? 'text-shadow: 0 0 10px color-mix(in srgb, var(--leaderboard-accent, var(--primary)) 38%, transparent);'
+                : '';
+
             if (game === 'streak') {
-                const streakIntensity = Math.min(streak * 10, 100);
-                const saturation = 55 + streakIntensity * 0.4;
-                const lightness = 65 - streakIntensity * 0.12;
-                let streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 700; text-align: center;"`;
-                if (streak >= 7) streakStyle = `style="color: hsl(25, ${saturation}%, ${lightness}%); font-weight: 800; text-shadow: 0 0 8px rgba(249, 115, 22, 0.4); text-align: center;"`;
-                valueCell = `<td class="streak-cell" ${streakStyle}>${streak}</td>`;
+                valueCell = `<td class="streak-cell" style="color: ${cellColor}; font-weight: ${cellWeight}; ${cellShadow} text-align: center;">${streak}</td>`;
             } else {
-                const isTypingSpeed = game === 'typing' && currentLeaderboardScoreType === 'typing_speed';
-                const scoreIntensity = Math.min((score / (isTypingSpeed ? 300 : 5000)) * 100, 100);
-                let scoreStyle = `style="color: hsl(260, ${scoreIntensity}%, 70%); font-weight: 700; text-align: center;"`;
-                if (score >= (isTypingSpeed ? 300 : 5000)) scoreStyle = `style="color: var(--primary); font-weight: 800; text-shadow: 0 0 10px rgba(139, 92, 246, 0.3); text-align: center;"`;
-                valueCell = `<td class="score-cell" ${scoreStyle}>${score}</td>`;
+                valueCell = `<td class="score-cell" style="color: ${cellColor}; font-weight: ${cellWeight}; ${cellShadow} text-align: center;">${score}</td>`;
             }
 
             html += `<tr class="${rankClass}">
@@ -1129,12 +1162,15 @@ async function loadLeaderboard(game = 'total', limit = 5, scoreType = currentLea
             showAllBtn.style.display = (data.length >= limit) ? 'block' : 'none';
         }
         if (collapseBtn) {
+            collapseBtn.innerHTML = '<span class="back-icon leaderboard-back-icon" aria-hidden="true"></span>';
             collapseBtn.style.display = (limit > 5) ? 'block' : 'none';
         }
 
     } catch (err) {
+        if (requestId !== leaderboardRequestSeq) return;
         console.error('Error loading leaderboard:', err);
         tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Տուեալները անհասանելի են:</td></tr>';
+        tbody.classList.remove('loading-fade');
     }
 }
 
@@ -1152,11 +1188,9 @@ function setActiveLeaderboardFilter(game) {
 
     const label = document.querySelector('.leaderboard-game-label');
     const toggle = document.getElementById('leaderboard-game-toggle');
-    const leaderboardSection = document.getElementById('leaderboard');
     const selectedLabel = selectedOption.textContent.trim();
     if (label) label.textContent = selectedLabel;
     if (toggle) toggle.setAttribute('aria-label', `Խաղի զտիչ՝ ${selectedLabel}`);
-    if (leaderboardSection) leaderboardSection.dataset.game = game;
     return true;
 }
 
@@ -1266,7 +1300,7 @@ if (showAllBtn) {
 
 if (collapseBtn) {
     collapseBtn.addEventListener('click', () => {
-        loadLeaderboard(currentLeaderboardGame, 5);
+        loadLeaderboard(currentLeaderboardGame, 5, currentLeaderboardScoreType, 'collapse');
         // Scroll back to top of leaderboard
         document.getElementById('leaderboard').scrollIntoView({ behavior: 'smooth' });
     });

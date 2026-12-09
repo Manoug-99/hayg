@@ -6669,7 +6669,7 @@ window.SPELLING_QUESTION_SECTIONS = {
             "index": 2
         },
         {
-            "word": "յեղափոութիւն",
+            "word": "յեղափոխութիւն",
             "index": 1
         },
         {
@@ -7973,7 +7973,7 @@ window.SPELLING_QUESTION_SECTIONS = {
             "word": "պատուհաս",
             "index": 5
         },
-        
+
         {
             "word": "յարձակում",
             "index": 0

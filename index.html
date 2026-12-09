@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Հայկ</title>
     <meta name="description" lang="hy" content="Հայկ (Hayg)՝ արեւմտահայերէն խաղերու հարթակ։ Խաղցի՛ր հայերէն Wordle՝ Բառիկ, եւ բացայայտէ՛ բառախաղեր։">
     <meta name="description" lang="en" content="Hayg (Հայկ) is home to Western Armenian games, including Armenian Wordle (Բառիկ) and fun word games. Visit hayg.net and play in Armenian.">
@@ -27,6 +27,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="pics/brand/logo.png">
     <link rel="icon" type="image/svg+xml" href="pics/brand/logo.svg">
+    <link rel="preload" as="image" href="pics/icons/sun.png">
+    <link rel="preload" as="image" href="pics/icons/night.png">
+    <link rel="preload" as="image" href="pics/icons/door.png">
+    <link rel="preload" as="image" href="pics/profiles/profile-0-static.svg">
+    <link rel="preload" as="image" href="pics/streaks/fire.svg">
+    <link rel="preload" as="image" href="pics/streaks/fire-static.svg">
     <!-- Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
@@ -43,8 +49,15 @@
 
 <body class="dark-mode">
     <!-- Loading Overlay -->
-    <div id="loader" class="loader-overlay">
-        <div class="loader-spinner"></div>
+    <div id="loader" class="loader-overlay" role="status" aria-label="Կը բեռնուի">
+        <div class="loader-wordmark-wrap">
+            <div class="loader-wordmark" aria-hidden="true">
+                <span>Հ</span><span>ա</span><span>յ</span><span>կ</span>
+            </div>
+            <div class="loader-track" aria-hidden="true">
+                <div class="loader-bar"></div>
+            </div>
+        </div>
     </div>
 
     <!-- Particles container -->
@@ -71,7 +84,7 @@
             <div class="nav-actions">
                 <button id="dark-mode-toggle" class="icon-btn" aria-label="Toggle Dark Mode"><img src="pics/icons/sun.png"
                         width="28" height="28" alt=""></button>
-                <button id="auth-btn" class="btn-primary auth-btn-icon" aria-label="Մուտք"><span class="auth-icon"
+                <button id="auth-btn" class="auth-btn-icon" aria-label="Մուտք"><span class="auth-icon"
                         aria-hidden="true"></span> <span class="auth-text">Մուտք</span></button>
                 <button class="mobile-menu-btn" aria-label="Menu">☰</button>
             </div>

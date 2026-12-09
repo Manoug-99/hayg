@@ -104,27 +104,103 @@ body.dark-mode::before {
     justify-content: center;
     align-items: center;
     z-index: 9999;
-    transition: opacity 0.5s ease;
+    transition: opacity 0.45s ease, visibility 0s linear 0s;
 }
 
-.loader-spinner {
-    width: 50px;
-    height: 50px;
-    border: 5px solid rgba(139, 92, 246, 0.3);
-    border-top-color: var(--primary);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
+.loader-wordmark-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
 }
 
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
+.loader-wordmark {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    font-size: clamp(2.6rem, 9vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: 2px;
+    line-height: 1.1;
+    color: var(--text-light);
+}
+
+.loader-wordmark span {
+    display: inline-block;
+    animation: haygWordmarkWave 1.3s ease-in-out infinite;
+}
+
+.loader-wordmark span:nth-child(2) {
+    animation-delay: 0.12s;
+}
+
+.loader-wordmark span:nth-child(3) {
+    animation-delay: 0.24s;
+}
+
+.loader-wordmark span:nth-child(4) {
+    animation-delay: 0.36s;
+}
+
+.loader-track {
+    width: 112px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(139, 92, 246, 0.2);
+    overflow: hidden;
+    position: relative;
+}
+
+.loader-bar {
+    position: absolute;
+    top: 0;
+    left: -45%;
+    width: 45%;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--primary);
+    animation: haygLoaderSlide 1.15s ease-in-out infinite;
+}
+
+@keyframes haygWordmarkWave {
+    0%,
+    60%,
+    100% {
+        transform: translateY(0);
+        color: var(--text-light);
+    }
+    30% {
+        transform: translateY(-7px);
+        color: var(--primary);
+    }
+}
+
+@keyframes haygLoaderSlide {
+    0% {
+        left: -45%;
+    }
+    100% {
+        left: 105%;
     }
 }
 
 .loader-overlay.hidden {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader-wordmark span,
+    .loader-bar {
+        animation: none;
+    }
+
+    .loader-bar {
+        left: 0;
+        width: 100%;
+    }
 }
 
 /* Utilities */
@@ -308,9 +384,15 @@ button,
     width: 100%;
     z-index: 1000;
     transition: padding 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-    padding: 1rem 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 1rem) 0 1rem;
     background: transparent;
     border-bottom: 1px solid transparent;
+}
+
+@media (display-mode: standalone) {
+    .navbar {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 1.25rem), 3rem);
+    }
 }
 
 .navbar::before {
@@ -432,18 +514,28 @@ button,
     height: 44px;
     flex: 0 0 44px;
     padding: 0;
-    color: inherit;
+    color: var(--text-light);
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
     border-radius: 50%;
     box-shadow: var(--glass-shadow);
     box-sizing: border-box;
     backdrop-filter: blur(8px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.auth-btn-icon:hover,
+@media (hover: hover) and (pointer: fine) {
+    .auth-btn-icon:hover {
+        transform: scale(1.08);
+    }
+}
+
+.auth-btn-icon:active {
+    transform: scale(0.95);
+}
+
 .auth-btn-icon:focus {
-    transform: scale(1.1);
     outline: none;
 }
 
@@ -846,6 +938,10 @@ button,
     font-weight: 800;
     color: #f97316;
     line-height: 1;
+}
+
+.streak-number-playful.is-zero {
+    color: var(--text-muted);
 }
 
 .streak-number-playful span {
@@ -2480,14 +2576,14 @@ body:not(.dark-mode) .btn-google:hover {
 /* Responsive tweaks for mobile */
 @media (max-width: 900px) {
     body {
-        padding-bottom: 117px;
+        padding-bottom: calc(117px + env(safe-area-inset-bottom, 0px));
     }
 
     .nav-links {
         display: flex;
         position: fixed;
         top: auto;
-        bottom: 20px;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
         left: 50%;
         transform: translateX(-50%);
         width: 92%;
@@ -2585,6 +2681,20 @@ body:not(.dark-mode) .btn-google:hover {
 
     .welcome-text {
         display: none !important;
+    }
+}
+
+@media (max-width: 900px) and (display-mode: standalone) {
+    body {
+        padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .nav-links {
+        bottom: max(calc(env(safe-area-inset-bottom, 0px) + 24px), 44px);
+    }
+
+    body .hero {
+        padding-top: 10rem;
     }
 }
 

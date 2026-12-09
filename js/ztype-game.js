@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const bestScores = { easy: 0, medium: 0, hard: 0 };
     let currentDifficulty = difficultySelect?.value || "hard";
     let signedInUserId = null;
+    let personalBestLoaded = false;
     let personalBestPromise = Promise.resolve();
 
     function bestScoreStorageKey(difficulty) {
@@ -61,7 +62,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function renderSelectedBest() {
         const difficulty = difficultySelect?.value || "hard";
-        startBestScore.textContent = `Լաւագոյն նիշ՝ ${bestScores[difficulty] || 0}`;
+        startBestScore.textContent = personalBestLoaded
+            ? `Լաւագոյն նիշ՝ ${bestScores[difficulty] || 0}`
+            : "Լաւագոյն նիշ՝ …";
     }
 
     async function loadPersonalBest() {
@@ -93,6 +96,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
             }
         }
+        personalBestLoaded = true;
         renderSelectedBest();
         finalBestScore.textContent = String(bestScores[currentDifficulty] || 0);
     }
@@ -136,6 +140,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     let enemies = [];
     let particles = [];
     let projectiles = [];
+    let shockwaves = [];
+    let floatingTexts = [];
 
     // Typing state
     let targetEnemy = null;
@@ -218,12 +224,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     // --- Setup ---
     const STAR_ALPHA_LEVELS = [0.3, 0.55, 0.85];
     let starBuckets = [[], [], []];
+    let keyboardHeight = 210;
+
+    function syncKeyboardHeight() {
+        const measured = keyboardContainer ? keyboardContainer.offsetHeight : 0;
+        keyboardHeight = measured > 0 ? measured : 210;
+    }
 
     function resize() {
         width = window.innerWidth;
         height = window.innerHeight;
         canvas.width = width;
         canvas.height = height;
+        syncKeyboardHeight();
         initStars();
     }
     window.addEventListener("resize", resize);
@@ -302,11 +315,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // --- Ship (pre-rendered sprite) ---
+    // --- Ship (pre-rendered sprite + playful aim, recoil & thruster) ---
     const ship = {
         x: 0,
         y: 0,
         size: 20,
+        angle: 0,
+        targetAngle: 0,
+        recoil: 0,
+        thrustPhase: 0,
+        hitTimer: 0,
         sprite: null,
         halfSprite: 0,
         initSprite() {
@@ -345,9 +363,51 @@ document.addEventListener("DOMContentLoaded", async () => {
             this.sprite = off;
             this.halfSprite = half;
         },
+        aimAt(tx, ty) {
+            this.targetAngle = Math.atan2(ty - this.y, tx - this.x) + Math.PI / 2;
+            this.recoil = 7;
+        },
+        update(dt) {
+            const dtScale = dt / 16;
+            this.thrustPhase += 0.28 * dtScale;
+            if (!targetEnemy) this.targetAngle = 0;
+            this.angle += (this.targetAngle - this.angle) * Math.min(1, 0.25 * dtScale);
+            this.recoil *= Math.pow(0.82, dtScale);
+            if (this.recoil < 0.05) this.recoil = 0;
+            if (this.hitTimer > 0) this.hitTimer = Math.max(0, this.hitTimer - dt);
+        },
         draw() {
             if (!this.sprite) this.initSprite();
-            ctx.drawImage(this.sprite, (this.x - this.halfSprite) | 0, (this.y - this.halfSprite) | 0);
+            const wobbleX = this.hitTimer > 0 ? Math.sin(this.hitTimer * 0.12) * 4 : 0;
+            const sinA = Math.sin(this.angle);
+            const cosA = Math.cos(this.angle);
+            const drawX = this.x + wobbleX - sinA * this.recoil;
+            const drawY = this.y + cosA * this.recoil;
+
+            ctx.save();
+            ctx.translate(drawX, drawY);
+            ctx.rotate(this.angle);
+
+            // Playful flickering thruster flame
+            const flameLen = 10 + Math.sin(this.thrustPhase) * 4 + this.recoil * 0.8;
+            ctx.fillStyle = "rgba(0, 229, 255, 0.55)";
+            ctx.beginPath();
+            ctx.moveTo(-6, this.size * 0.6);
+            ctx.lineTo(0, this.size * 0.6 + flameLen + 4);
+            ctx.lineTo(6, this.size * 0.6);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#fde047";
+            ctx.beginPath();
+            ctx.moveTo(-3.5, this.size * 0.6);
+            ctx.lineTo(0, this.size * 0.6 + flameLen * 0.65);
+            ctx.lineTo(3.5, this.size * 0.6);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.drawImage(this.sprite, -this.halfSprite, -this.halfSprite);
+            ctx.restore();
         }
     };
 
@@ -385,6 +445,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (type === "tank") this.baseSpeed *= 0.5;
 
             this.speed = this.baseSpeed;
+            this.spawnScale = 0.35;
+            this.hitKick = 0;
+            this.swayPhase = Math.random() * Math.PI * 2;
             this.color = type === "fast" ? "#ff00e5" : type === "tank" ? "#ff8800" : "#ff4455";
             this.glowColor = type === "fast"
                 ? "rgba(255, 0, 229, 0.22)"
@@ -446,21 +509,47 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         update(dt) {
-            this.y += this.speed * (dt / 16);
+            const dtScale = dt / 16;
+            this.y += this.speed * dtScale;
+            this.swayPhase += 0.045 * dtScale;
+            if (this.spawnScale < 1) {
+                this.spawnScale = Math.min(1, this.spawnScale + 0.09 * dtScale);
+            }
+            if (this.hitKick > 0) {
+                this.hitKick *= Math.pow(0.8, dtScale);
+                if (this.hitKick < 0.05) this.hitKick = 0;
+            }
         }
 
         draw(isActive, progress) {
+            const swayX = Math.sin(this.swayPhase) * 2.5;
+            const drawX = this.x + swayX;
+            const drawY = this.y - this.hitKick;
+
             if (!isActive) {
-                ctx.drawImage(
-                    this.idleSprite,
-                    this.x - this.spriteHalfW,
-                    this.y - this.spriteHalfH
-                );
+                if (this.spawnScale < 0.99) {
+                    const s = this.spawnScale;
+                    ctx.drawImage(
+                        this.idleSprite,
+                        drawX - this.spriteHalfW * s,
+                        drawY - this.spriteHalfH * s,
+                        this.idleSprite.width * s,
+                        this.idleSprite.height * s
+                    );
+                } else {
+                    ctx.drawImage(
+                        this.idleSprite,
+                        drawX - this.spriteHalfW,
+                        drawY - this.spriteHalfH
+                    );
+                }
                 return;
             }
 
             ctx.save();
-            ctx.translate(this.x, this.y);
+            ctx.translate(drawX, drawY);
+            const activeScale = this.spawnScale * (1 + this.hitKick * 0.015);
+            if (activeScale !== 1) ctx.scale(activeScale, activeScale);
 
             // Active hexagon with fast double-stroke cyan glow
             traceHexagon(ctx, this.radius);
@@ -499,25 +588,88 @@ document.addEventListener("DOMContentLoaded", async () => {
             this.x = x;
             this.y = y;
             const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 5 + 2;
+            const speed = Math.random() * 5.5 + 2;
             this.vx = Math.cos(angle) * speed;
             this.vy = Math.sin(angle) * speed;
             this.life = 1.0;
-            this.decay = Math.random() * 0.05 + 0.02;
+            this.decay = Math.random() * 0.04 + 0.022;
             this.color = color;
-            this.size = Math.random() * 3 + 1.5;
+            this.size = Math.random() * 3.5 + 2;
+            this.isDiamond = Math.random() > 0.45;
         }
         update(dt) {
             const dtScale = dt / 16;
+            const drag = Math.pow(0.95, dtScale);
+            this.vx *= drag;
+            this.vy *= drag;
             this.x += this.vx * dtScale;
             this.y += this.vy * dtScale;
             this.life -= this.decay * dtScale;
         }
         draw() {
-            ctx.globalAlpha = this.life > 0 ? this.life : 0;
+            const alpha = this.life > 0 ? this.life : 0;
+            ctx.globalAlpha = alpha;
             ctx.fillStyle = this.color;
-            const half = this.size * 0.5;
-            ctx.fillRect((this.x - half) | 0, (this.y - half) | 0, this.size, this.size);
+            const s = this.size * (0.5 + alpha * 0.6);
+            if (this.isDiamond) {
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y - s);
+                ctx.lineTo(this.x + s, this.y);
+                ctx.lineTo(this.x, this.y + s);
+                ctx.lineTo(this.x - s, this.y);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.fillRect((this.x - s * 0.5) | 0, (this.y - s * 0.5) | 0, s, s);
+            }
+        }
+    }
+
+    class Shockwave {
+        constructor(x, y, color, maxRadius = 56) {
+            this.x = x;
+            this.y = y;
+            this.color = color;
+            this.radius = 8;
+            this.maxRadius = maxRadius;
+            this.life = 1;
+        }
+        update(dt) {
+            const dtScale = dt / 16;
+            this.radius += (this.maxRadius - this.radius) * Math.min(1, 0.18 * dtScale);
+            this.life -= 0.055 * dtScale;
+        }
+        draw() {
+            ctx.globalAlpha = this.life > 0 ? this.life * 0.75 : 0;
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 2.5 * this.life;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    }
+
+    class FloatingText {
+        constructor(x, y, text, color = "#00ff88") {
+            this.x = x;
+            this.y = y;
+            this.text = text;
+            this.color = color;
+            this.life = 1;
+            this.vy = -1.35;
+        }
+        update(dt) {
+            const dtScale = dt / 16;
+            this.y += this.vy * dtScale;
+            this.life -= 0.025 * dtScale;
+        }
+        draw() {
+            ctx.globalAlpha = this.life > 0 ? this.life : 0;
+            ctx.font = "800 16px Outfit";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = this.color;
+            ctx.fillText(this.text, this.x, this.y);
         }
     }
 
@@ -530,8 +682,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             const dx = tx - x;
             const dy = ty - y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            this.vx = (dx / dist) * 20;
-            this.vy = (dy / dist) * 20;
+            this.angle = Math.atan2(dy, dx);
+            this.vx = (dx / dist) * 22;
+            this.vy = (dy / dist) * 22;
             this.life = 1;
         }
         update(dt) {
@@ -548,12 +701,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
         draw() {
-            const ix = this.x | 0;
-            const iy = this.y | 0;
-            ctx.fillStyle = "rgba(0, 229, 255, 0.35)";
-            ctx.fillRect(ix - 6, iy - 6, 12, 12);
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.angle);
+            ctx.fillStyle = "rgba(0, 229, 255, 0.4)";
+            ctx.fillRect(-12, -3.5, 20, 7);
             ctx.fillStyle = "#ffffff";
-            ctx.fillRect(ix - 3, iy - 3, 6, 6);
+            ctx.fillRect(-8, -1.5, 14, 3);
+            ctx.restore();
         }
     }
 
@@ -562,6 +717,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         const spawnCount = Math.min(count, available);
         for (let i = 0; i < spawnCount; i++) {
             particles.push(new Particle(x, y, color));
+        }
+    }
+
+    function spawnShockwave(x, y, color, maxRadius = 56) {
+        if (shockwaves.length < 12) {
+            shockwaves.push(new Shockwave(x, y, color, maxRadius));
+        }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+        if (floatingTexts.length < 12) {
+            floatingTexts.push(new FloatingText(x, y, text, color));
         }
     }
 
@@ -593,33 +760,67 @@ document.addEventListener("DOMContentLoaded", async () => {
         return pool[Math.floor(Math.random() * pool.length)];
     }
 
+    const comboContainer = document.getElementById("combo-container");
+    const ztypeContainer = document.getElementById("ztype-container");
     let lastHudScore = -1;
     let lastHudCombo = -1;
     let lastHudMult = -1;
     let lastHudLevel = -1;
     let lastHudLives = -1;
 
+    function triggerHudAnim(el, animClass) {
+        if (!el || !isPlaying) return;
+        el.classList.remove(animClass);
+        void el.offsetWidth;
+        el.classList.add(animClass);
+    }
+
+    function showLevelBanner(lvl) {
+        if (!ztypeContainer) return;
+        const prev = ztypeContainer.querySelector(".level-banner");
+        if (prev) prev.remove();
+        const banner = document.createElement("div");
+        banner.className = "level-banner";
+        banner.textContent = `ՄԱԿԱՐԴԱԿ ${lvl}`;
+        ztypeContainer.appendChild(banner);
+        window.setTimeout(() => banner.remove(), 1550);
+    }
+
     function updateHUD() {
         if (score !== lastHudScore) {
+            const increased = lastHudScore !== -1 && score > lastHudScore;
             lastHudScore = score;
             scoreDisplay.textContent = score;
+            if (increased) triggerHudAnim(scoreDisplay, "hud-score-pop");
         }
         if (combo !== lastHudCombo) {
+            const increased = lastHudCombo !== -1 && combo > lastHudCombo;
+            const broke = lastHudCombo > 0 && combo === 0;
             lastHudCombo = combo;
             comboDisplay.textContent = combo;
+            if (increased) triggerHudAnim(comboDisplay, "hud-combo-pop");
+            else if (broke) triggerHudAnim(comboContainer, "hud-combo-break");
+
             let mult = 1;
             if (combo >= 5) mult = 2;
             if (combo >= 10) mult = 3;
             if (combo >= 20) mult = 4;
             if (combo >= 30) mult = 5;
             if (mult !== lastHudMult) {
+                const multUp = lastHudMult !== -1 && mult > lastHudMult;
                 lastHudMult = mult;
                 comboMult.textContent = `x${mult}`;
+                if (multUp) triggerHudAnim(comboMult, "hud-mult-up");
             }
         }
         if (level !== lastHudLevel) {
+            const leveledUp = lastHudLevel !== -1 && level > lastHudLevel;
             lastHudLevel = level;
             levelDisplay.textContent = level;
+            if (leveledUp) {
+                triggerHudAnim(levelDisplay, "hud-level-up");
+                showLevelBanner(level);
+            }
         }
         if (lives !== lastHudLives) {
             lastHudLives = lives;
@@ -724,13 +925,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             targetIndex++;
 
             playSound('shoot');
+            ship.aimAt(targetEnemy.x, targetEnemy.y);
+            targetEnemy.hitKick = 6;
             projectiles.push(new Projectile(ship.x, ship.y, targetEnemy.x, targetEnemy.y));
 
             if (targetIndex >= targetEnemy.word.length) {
                 // Word complete
                 wordsCompleted++;
-                score += targetEnemy.word.length * 2; // Extra 2 XP per character on word completion
-                createExplosion(targetEnemy.x, targetEnemy.y, targetEnemy.color, 30);
+                const bonus = targetEnemy.word.length * 2;
+                score += bonus; // Extra 2 XP per character on word completion
+                createExplosion(targetEnemy.x, targetEnemy.y, targetEnemy.color, 28);
+                spawnShockwave(targetEnemy.x, targetEnemy.y, targetEnemy.color, targetEnemy.radius + 32);
+                spawnFloatingText(targetEnemy.x, targetEnemy.y - 12, `+${bonus + 1}`, "#00ff88");
                 playSound('explode');
 
                 const idx = enemies.indexOf(targetEnemy);
@@ -776,15 +982,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Entities
         ship.x = width / 2;
-        ship.y = height - 250; // Above keyboard
+        ship.y = height - keyboardHeight - 52; // Above keyboard and word target
+        ship.update(dt);
 
         for (let i = enemies.length - 1; i >= 0; i--) {
             const e = enemies[i];
             e.update(dt);
 
             // Reached bottom
-            if (e.y > height - 200) {
+            if (e.y > height - keyboardHeight + 10) {
                 createExplosion(e.x, e.y, e.color, 20);
+                spawnShockwave(e.x, e.y, "#ff4455", 64);
+                ship.hitTimer = 240;
                 playSound('explode');
                 enemies.splice(i, 1);
                 lives--;
@@ -820,10 +1029,35 @@ document.addEventListener("DOMContentLoaded", async () => {
                 particles.pop();
             }
         }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const r = shockwaves[i];
+            r.update(dt);
+            if (r.life <= 0) {
+                shockwaves[i] = shockwaves[shockwaves.length - 1];
+                shockwaves.pop();
+            }
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const f = floatingTexts[i];
+            f.update(dt);
+            if (f.life <= 0) {
+                floatingTexts[i] = floatingTexts[floatingTexts.length - 1];
+                floatingTexts.pop();
+            }
+        }
     }
 
     function render(dt) {
         drawBackground(dt);
+
+        if (shockwaves.length > 0) {
+            for (let i = 0; i < shockwaves.length; i++) {
+                shockwaves[i].draw();
+            }
+            ctx.globalAlpha = 1.0;
+        }
 
         if (particles.length > 0) {
             for (let i = 0; i < particles.length; i++) {
@@ -847,6 +1081,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         ship.draw();
+
+        if (floatingTexts.length > 0) {
+            for (let i = 0; i < floatingTexts.length; i++) {
+                floatingTexts[i].draw();
+            }
+            ctx.globalAlpha = 1.0;
+        }
     }
 
     function loop(timestamp) {
@@ -882,6 +1123,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         enemies = [];
         particles = [];
         projectiles = [];
+        shockwaves = [];
+        floatingTexts = [];
+        ship.angle = 0;
+        ship.targetAngle = 0;
+        ship.recoil = 0;
+        ship.hitTimer = 0;
         targetEnemy = null;
         targetIndex = 0;
 
@@ -889,6 +1136,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         levelTimer = 0;
 
         isPlaying = true;
+        syncKeyboardHeight();
         lastTime = performance.now();
         updateHUD();
         updateWordTarget();
