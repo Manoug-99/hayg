@@ -15,6 +15,10 @@
         --pwa-safe-top: max(env(safe-area-inset-top, 0px), 48px);
         --pwa-safe-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
     }
+
+    :root.pwa-chrome {
+        --pwa-safe-top: max(env(safe-area-inset-top, 0px), 4px);
+    }
 }
 
 /* --- MAKE ALL TEXT UNSELECTABLE GLOBALLY --- */

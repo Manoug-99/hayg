@@ -393,6 +393,10 @@ button,
     .navbar {
         padding-top: max(calc(env(safe-area-inset-top, 0px) + 1.25rem), 3rem);
     }
+
+    html.pwa-chrome .navbar {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 1.25rem);
+    }
 }
 
 .navbar::before {
@@ -2695,6 +2699,10 @@ body:not(.dark-mode) .btn-google:hover {
 
     body .hero {
         padding-top: 10rem;
+    }
+
+    html.pwa-chrome body .hero {
+        padding-top: 8rem;
     }
 }
 
